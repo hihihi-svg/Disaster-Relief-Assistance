@@ -635,10 +635,9 @@
                 <ul class="nav-links">
                     <li><a href="/">Home</a></li>
                     <li><a href="/requesthelp">Request Help</a></li>
-                    <li><a href="/volunteer">Volunteer</a></li>
-                    <li><a href="/reliefcenters">Relief Centers</a></li>
-                    <li><a href="/dashboard">Dashboard</a></li>
+                    <li><a href="/checkstatus">Check Status</a></li>
                     <li><a href="/about">About</a></li>
+                    <li id="adminNav" style="display:none;"><a href="/dashboard">Dashboard</a></li>
                     <li id="authLink"><a href="/login">Login/Signup</a></li>
                 </ul>
             </div>
@@ -650,9 +649,9 @@
             <h1>Emergency Relief When You Need It Most</h1>
             <p>Find shelter, food, medical aid, and more. Our database connects those affected by disasters with immediate assistance services.</p>
             <div class="cta-buttons">
-                <a href="/requesthelp" class="btn btn-secondary">Find Help</a>
-                <a href="/volunteer" class="btn btn-outline">Volunteer Now</a>
-                <a href="/volunteer#donationForm" class="btn btn-outline">Donate Resources</a>
+                <a href="/requesthelp" class="btn btn-secondary">Request Help</a>
+                <a href="/checkstatus" class="btn btn-outline">Check Request Status</a>
+                <a href="/signup" class="btn btn-outline">Create Account</a>
             </div>
         </div>
     </section>
@@ -772,7 +771,7 @@
                             <div class="relief-center-distance">2.5 mi</div>
                         </li>
                     </ul>
-                    <a href="/reliefcenters" class="btn btn-primary" style="margin-top: 1rem;">View All Centers</a>
+                    <!-- Navigation to unintegrated relief centers hidden per website cleanup audit -->
                 </div>
             </div>
         </div>
@@ -818,9 +817,9 @@
                 <div class="footer-links">
                     <h4>Quick Links</h4>
                     <ul>
+                        <li><a href="/">Home</a></li>
                         <li><a href="/requesthelp">Request Help</a></li>
-                        <li><a href="/volunteer">Volunteer</a></li>
-                        <li><a href="/reliefcenters">Relief Centers</a></li>
+                        <li><a href="/checkstatus">Check Status</a></li>
                         <li><a href="/about">About</a></li>
                         <li><a href="/login">Login/Signup</a></li>
                     </ul>
@@ -891,16 +890,23 @@
                 const response = await fetch('/check-auth');
                 const data = await response.json();
     
+                const adminNav = document.getElementById('adminNav');
                 if (data.loggedIn) {
-                    authLink.innerHTML = `<a href="#" id="logoutBtn">Logout</a>`;
+                    authLink.innerHTML = `<a href="#" id="logoutBtn">Logout (${data.user ? data.user.name : 'User'})</a>`;
+                    if (data.user && data.user.role === 'Admin') {
+                        if (adminNav) adminNav.style.display = 'block';
+                    } else {
+                        if (adminNav) adminNav.style.display = 'none';
+                    }
     
                     // Add logout event listener
                     document.getElementById('logoutBtn').addEventListener('click', async (e) => {
                         e.preventDefault();
-                        await fetch('/logout');  // hit backend logout route
-                        window.location.href = '/'; // redirect home
+                        await fetch('/logout', { method: 'POST' });
+                        window.location.href = '/';
                     });
                 } else {
+                    if (adminNav) adminNav.style.display = 'none';
                     authLink.innerHTML = `<a href="/login">Login/Signup</a>`;
                 }
             } catch (error) {
@@ -908,6 +914,7 @@
                 authLink.innerHTML = `<a href="/login">Login/Signup</a>`;
             }
         }
+        updateAuthLink();
         // Initialize the map when the page is loaded
     document.addEventListener('DOMContentLoaded', function() {
         // Create map centered on India

@@ -204,7 +204,7 @@
 <body>
     <header>
         <nav>
-            <div class="logo">Disaster Management System</div>
+            <div class="logo">ReliefX</div>
             <div class="nav-links">
                 <a href="/" class="nav-link home-link">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -220,6 +220,7 @@
                     </svg>
                     Check Status
                 </a>
+                <a href="/about" class="nav-link">About</a>
             </div>
             <div class="toggle-container">
                 <span>Dark Mode</span>
@@ -367,9 +368,10 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(formData)
             })
-            .then(response => {
+            .then(async response => {
                 if (!response.ok) {
-                    throw new Error('Network response was not ok');
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.error || 'Network response was not ok');
                 }
                 return response.json();
             })
@@ -547,12 +549,54 @@
             loadPreviousRequests(this.value);
         });
         
-        // Load any requests on page load if email is filled
+        // Load resource types and auth profile on page load
         window.onload = function() {
-            const email = document.getElementById('email').value;
-            if (email) {
-                loadPreviousRequests(email);
-            }
+            // 1. Fetch dynamic resource types from MySQL
+            fetch('/resource-types')
+                .then(response => response.ok ? response.json() : [])
+                .then(types => {
+                    if (Array.isArray(types) && types.length > 0) {
+                        const select = document.getElementById('resourceId');
+                        select.innerHTML = '<option value="">Select Resource</option>';
+                        types.forEach(rt => {
+                            const opt = document.createElement('option');
+                            opt.value = rt.resource_id;
+                            opt.textContent = rt.resource_name;
+                            select.appendChild(opt);
+                        });
+                    }
+                })
+                .catch(err => console.warn('Using baseline resource options:', err));
+
+            // 2. Auto-populate from authenticated session
+            fetch('/check-auth')
+                .then(response => response.ok ? response.json() : { loggedIn: false })
+                .then(data => {
+                    if (data.loggedIn && data.user) {
+                        const emailInput = document.getElementById('email');
+                        const victimInput = document.getElementById('victimName');
+                        if (!emailInput.value && data.user.email) {
+                            emailInput.value = data.user.email;
+                        }
+                        if (!victimInput.value && data.user.name) {
+                            victimInput.value = data.user.name;
+                        }
+                        if (emailInput.value) {
+                            loadPreviousRequests(emailInput.value);
+                        }
+                    } else {
+                        const email = document.getElementById('email').value;
+                        if (email) {
+                            loadPreviousRequests(email);
+                        }
+                    }
+                })
+                .catch(() => {
+                    const email = document.getElementById('email').value;
+                    if (email) {
+                        loadPreviousRequests(email);
+                    }
+                });
         };
     </script>
 </body>

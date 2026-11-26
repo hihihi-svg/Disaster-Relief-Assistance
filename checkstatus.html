@@ -204,7 +204,7 @@
 <body>
     <header>
         <nav>
-            <div class="logo">Disaster Management System</div>
+            <div class="logo">ReliefX</div>
             <div class="nav-links">
                 <a href="/" class="nav-link home-link">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -219,6 +219,7 @@
                     </svg>
                     Request Help
                 </a>
+                <a href="/about" class="nav-link">About</a>
             </div>
             <div class="toggle-container">
                 <span>Dark Mode</span>
@@ -402,9 +403,10 @@
             fetch(`/delete-request/${requestId}?email=${encodeURIComponent(email)}`, {
                 method: 'DELETE'
             })
-                .then(response => {
+                .then(async response => {
                     if (!response.ok) {
-                        throw new Error('Network response was not ok');
+                        const errData = await response.json().catch(() => ({}));
+                        throw new Error(errData.error || 'Network response was not ok');
                     }
                     return response.json();
                 })

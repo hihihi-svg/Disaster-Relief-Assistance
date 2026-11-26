@@ -580,7 +580,7 @@
                 </div>
                 <div class="menu-item active" data-tab="dashboard">
                     <i class="fas fa-tachometer-alt"></i>
-                    <span>Dashboard</span>
+                    <span>Overview</span>
                 </div>
                 <div class="menu-item" data-tab="users">
                     <i class="fas fa-users"></i>
@@ -588,11 +588,19 @@
                 </div>
                 <div class="menu-item" data-tab="requests">
                     <i class="fas fa-hands-helping"></i>
-                    <span>Requests</span>
+                    <span>Emergency Requests</span>
                 </div>
                 <div class="menu-item" data-tab="resources">
                     <i class="fas fa-box"></i>
-                    <span>Resources</span>
+                    <span>Resource Inventory</span>
+                </div>
+                <div class="menu-item" data-tab="reliefcenters">
+                    <i class="fas fa-campground"></i>
+                    <span>Relief Centres</span>
+                </div>
+                <div class="menu-item" data-tab="organizations">
+                    <i class="fas fa-building"></i>
+                    <span>Organizations</span>
                 </div>
                 <div class="menu-item" data-tab="donations">
                     <i class="fas fa-gift"></i>
@@ -602,27 +610,7 @@
                     <i class="fas fa-people-carry"></i>
                     <span>Volunteers</span>
                 </div>
-                <div class="menu-item" data-tab="vehicles">
-                    <i class="fas fa-truck"></i>
-                    <span>Vehicles</span>
-                </div>
-                <div class="menu-item" data-tab="organizations">
-                    <i class="fas fa-building"></i>
-                    <span>Organizations</span>
-                </div>
-                <div class="menu-item" data-tab="hospitals">
-                    <i class="fas fa-hospital"></i>
-                    <span>Hospitals</span>
-                </div>
-                <div class="menu-item" data-tab="shelters">
-                    <i class="fas fa-house-user"></i>
-                    <span>Shelters</span>
-                </div>
-                <div class="menu-item">
-                    <i class="fas fa-cog"></i>
-                    <span>Settings</span>
-                </div>
-                <div class="menu-item">
+                <div class="menu-item" id="sidebar-logout">
                     <i class="fas fa-sign-out-alt"></i>
                     <span>Logout</span>
                 </div>
@@ -653,49 +641,77 @@
             <!-- Dashboard Tab Content -->
             <div id="dashboard" class="tab-content active">
                 <!-- Statistics Row -->
-                <div class="stats-container">
+                <div class="stats-container" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:18px; margin-bottom: 25px;">
                     <div class="stat-card">
                         <div class="stat-header">
                             <h3>Total Users</h3>
-                            <div class="stat-icon primary-bg">
-                                <i class="fas fa-users"></i>
-                            </div>
+                            <div class="stat-icon primary-bg"><i class="fas fa-users"></i></div>
                         </div>
                         <div class="stat-value" id="total-users">0</div>
-                        <div class="stat-label">Registered Users</div>
+                        <div class="stat-label">Registered Accounts</div>
                     </div>
                     
                     <div class="stat-card">
                         <div class="stat-header">
-                            <h3>Total Volunteers</h3>
-                            <div class="stat-icon secondary-bg">
-                                <i class="fas fa-hands-helping"></i>
-                            </div>
+                            <h3>Emergency Requests</h3>
+                            <div class="stat-icon info-bg"><i class="fas fa-clipboard-list"></i></div>
                         </div>
-                        <div class="stat-value" id="total-volunteers">0</div>
-                        <div class="stat-label">Active Volunteers</div>
+                        <div class="stat-value" id="total-all-requests">0</div>
+                        <div class="stat-label">Total Submitted</div>
                     </div>
                     
                     <div class="stat-card">
                         <div class="stat-header">
                             <h3>Pending Requests</h3>
-                            <div class="stat-icon warning-bg">
-                                <i class="fas fa-exclamation-circle"></i>
-                            </div>
+                            <div class="stat-icon warning-bg"><i class="fas fa-exclamation-circle"></i></div>
                         </div>
                         <div class="stat-value" id="total-requests">0</div>
-                        <div class="stat-label">Need Attention</div>
+                        <div class="stat-label">Awaiting Fulfillment</div>
                     </div>
                     
                     <div class="stat-card">
                         <div class="stat-header">
-                            <h3>Available Vehicles</h3>
-                            <div class="stat-icon info-bg">
-                                <i class="fas fa-truck"></i>
-                            </div>
+                            <h3>Resource Inventory</h3>
+                            <div class="stat-icon secondary-bg"><i class="fas fa-boxes"></i></div>
                         </div>
-                        <div class="stat-value" id="total-vehicles">0</div>
-                        <div class="stat-label">Active Vehicles</div>
+                        <div class="stat-value" id="total-resources">0</div>
+                        <div class="stat-label">Active Stock Batches</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <h3>Relief Centres</h3>
+                            <div class="stat-icon primary-bg"><i class="fas fa-campground"></i></div>
+                        </div>
+                        <div class="stat-value" id="total-relief-centers">0</div>
+                        <div class="stat-label">Operational Hubs</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <h3>Organizations</h3>
+                            <div class="stat-icon secondary-bg"><i class="fas fa-building"></i></div>
+                        </div>
+                        <div class="stat-value" id="total-organizations">0</div>
+                        <div class="stat-label">Partner Agencies & NGOs</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <h3>Total Donations</h3>
+                            <div class="stat-icon info-bg"><i class="fas fa-hand-holding-usd"></i></div>
+                        </div>
+                        <div class="stat-value" id="total-donations">$0</div>
+                        <div class="stat-label" id="total-donations-label">Financial & Material Aid</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <h3>Volunteers</h3>
+                            <div class="stat-icon warning-bg"><i class="fas fa-hands-helping"></i></div>
+                        </div>
+                        <div class="stat-value" id="total-volunteers">0</div>
+                        <div class="stat-label">Active Field Personnel</div>
                     </div>
                 </div>
 
@@ -741,27 +757,24 @@
                     <div class="table-header">
                         <h2>Users Management</h2>
                         <div class="table-actions">
-                            <input type="text" class="search-box" placeholder="Search users...">
-                            <button class="btn btn-primary" id="add-user-btn">
-                                <i class="fas fa-plus"></i> Add User
-                            </button>
+                            <input type="text" class="search-box" id="search-users" placeholder="Search users by name, email, role...">
                         </div>
                     </div>
                     
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
-                                <th>Name</th>
-                                <th>Email</th>
+                                <th>User ID</th>
                                 <th>Username</th>
+                                <th>Full Name</th>
+                                <th>Email Address</th>
+                                <th>Role</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody id="users-tbody">
-                            <!-- User data will be loaded dynamically -->
                             <tr>
-                                <td colspan="5" class="text-center">Loading users...</td>
+                                <td colspan="6" class="text-center">Loading users...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -772,9 +785,16 @@
             <div id="requests" class="tab-content">
                 <div class="table-container">
                     <div class="table-header">
-                        <h2>Request Management</h2>
+                        <h2>Emergency Request Management</h2>
                         <div class="table-actions">
-                            <input type="text" class="search-box" placeholder="Search requests...">
+                            <input type="text" class="search-box" id="search-requests" placeholder="Search requests by victim, email, location...">
+                            <select id="filter-request-status" class="search-box" style="width: auto; cursor: pointer;">
+                                <option value="">All Statuses</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Processing">Processing</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Rejected">Rejected</option>
+                            </select>
                             <button class="btn btn-primary" id="add-request-btn">
                                 <i class="fas fa-plus"></i> New Request
                             </button>
@@ -784,33 +804,40 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
+                                <th>Request ID</th>
                                 <th>Victim Name</th>
-                                <th>Resource</th>
+                                <th>User Email</th>
+                                <th>Resource Type</th>
                                 <th>Quantity</th>
-                                <th>Status</th>
                                 <th>Priority</th>
-                                <th>Requested Date</th>
+                                <th>Location</th>
+                                <th>Request Date</th>
+                                <th>Status</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody id="requests-tbody">
-                            <!-- Requests data will be loaded dynamically -->
                             <tr>
-                                <td colspan="8" class="text-center">Loading requests...</td>
+                                <td colspan="10" class="text-center">Loading requests...</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
             </div>
-            
+
             <!-- Resources Tab Content -->
             <div id="resources" class="tab-content">
                 <div class="table-container">
                     <div class="table-header">
-                        <h2>Resources Management</h2>
+                        <h2>Resource Inventory Management</h2>
                         <div class="table-actions">
-                            <input type="text" class="search-box" placeholder="Search resources...">
+                            <input type="text" class="search-box" id="search-resources" placeholder="Search by location or name...">
+                            <select id="filter-resource-type" class="search-box" style="width: auto; cursor: pointer;">
+                                <option value="">All Categories</option>
+                            </select>
+                            <label style="display:inline-flex; align-items:center; gap:5px; font-weight:600; cursor:pointer;">
+                                <input type="checkbox" id="filter-low-stock"> Low Stock (≤10)
+                            </label>
                             <button class="btn btn-primary" id="add-resource-btn">
                                 <i class="fas fa-plus"></i> Add Resource
                             </button>
@@ -821,18 +848,19 @@
                         <thead>
                             <tr>
                                 <th>ID</th>
-                                <th>Resource Name</th>
-                                <th>Quantity</th>
+                                <th>Resource Category</th>
+                                <th>Quantity Available</th>
                                 <th>Unit</th>
-                                <th>Location</th>
+                                <th>Storage Location</th>
                                 <th>Expiry Date</th>
+                                <th>Status</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody id="resources-tbody">
                             <!-- Resources data will be loaded dynamically -->
                             <tr>
-                                <td colspan="7" class="text-center">Loading resources...</td>
+                                <td colspan="8" class="text-center">Loading resources...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -845,7 +873,7 @@
                     <div class="table-header">
                         <h2>Donations Management</h2>
                         <div class="table-actions">
-                            <input type="text" class="search-box" placeholder="Search donations...">
+                            <input type="text" class="search-box" id="search-donations" placeholder="Search donations...">
                             <button class="btn btn-primary" id="add-donation-btn">
                                 <i class="fas fa-plus"></i> Add Donation
                             </button>
@@ -856,11 +884,11 @@
                         <thead>
                             <tr>
                                 <th>ID</th>
-                                <th>Donor Name</th>
-                                <th>Email</th>
-                                <th>Organization</th>
-                                <th>Type</th>
-                                <th>Amount/Quantity</th>
+                                <th>Donor Name / Organization</th>
+                                <th>Contact (Email/Phone)</th>
+                                <th>Donation Type</th>
+                                <th>Amount / Quantity</th>
+                                <th>Target Emergency Request</th>
                                 <th>Status</th>
                                 <th>Actions</th>
                             </tr>
@@ -881,7 +909,7 @@
                     <div class="table-header">
                         <h2>Volunteer Management</h2>
                         <div class="table-actions">
-                            <input type="text" class="search-box" placeholder="Search volunteers...">
+                            <input type="text" class="search-box" id="search-volunteers" placeholder="Search volunteers...">
                             <button class="btn btn-primary" id="add-volunteer-btn">
                                 <i class="fas fa-plus"></i> Add Volunteer
                             </button>
@@ -892,11 +920,12 @@
                         <thead>
                             <tr>
                                 <th>ID</th>
-                                <th>Name</th>
+                                <th>Volunteer Name</th>
+                                <th>Contact Email</th>
                                 <th>Organization</th>
-                                <th>Skills</th>
+                                <th>Skills (Normalized 1NF)</th>
                                 <th>Availability</th>
-                                <th>Area</th>
+                                <th>Assigned Area</th>
                                 <th>Status</th>
                                 <th>Actions</th>
                             </tr>
@@ -904,7 +933,7 @@
                         <tbody id="volunteers-tbody">
                             <!-- Volunteers data will be loaded dynamically -->
                             <tr>
-                                <td colspan="8" class="text-center">Loading volunteers...</td>
+                                <td colspan="9" class="text-center">Loading volunteers...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -917,7 +946,17 @@
                     <div class="table-header">
                         <h2>Organizations Management</h2>
                         <div class="table-actions">
-                            <input type="text" class="search-box" placeholder="Search organizations...">
+                            <input type="text" class="search-box" id="search-orgs" placeholder="Search organizations...">
+                            <select id="filter-org-type" class="search-box" style="width: auto; cursor: pointer;">
+                                <option value="">All Types</option>
+                                <option value="NGO">NGO</option>
+                                <option value="Government">Government</option>
+                                <option value="Medical">Medical</option>
+                                <option value="International">International</option>
+                                <option value="Educational">Educational</option>
+                                <option value="Private">Private</option>
+                                <option value="Other">Other</option>
+                            </select>
                             <button class="btn btn-primary" id="add-org-btn">
                                 <i class="fas fa-plus"></i> Add Organization
                             </button>
@@ -983,15 +1022,15 @@
                 </div>
             </div>
             
-            <!-- Hospitals Tab Content -->
-            <div id="hospitals" class="tab-content">
+            <!-- Relief Centres Tab Content -->
+            <div id="reliefcenters" class="tab-content">
                 <div class="table-container">
                     <div class="table-header">
-                        <h2>Hospitals Management</h2>
+                        <h2>Relief Centre Management</h2>
                         <div class="table-actions">
-                            <input type="text" class="search-box" placeholder="Search hospitals...">
-                            <button class="btn btn-primary" id="add-hospital-btn">
-                                <i class="fas fa-plus"></i> Add Hospital
+                            <input type="text" class="search-box" placeholder="Search relief centres...">
+                            <button class="btn btn-primary" id="add-center-btn">
+                                <i class="fas fa-plus"></i> Add Relief Centre
                             </button>
                         </div>
                     </div>
@@ -1000,55 +1039,19 @@
                         <thead>
                             <tr>
                                 <th>ID</th>
-                                <th>Name</th>
-                                <th>Capacity</th>
-                                <th>Occupancy</th>
-                                <th>Contact Person</th>
-                                <th>Phone</th>
+                                <th>Centre Name</th>
                                 <th>Location</th>
+                                <th>Linked Shelter</th>
+                                <th>Shelter Capacity</th>
+                                <th>Linked Hospital</th>
+                                <th>Resource Inventory</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
-                        <tbody id="hospitals-tbody">
-                            <!-- Hospitals data will be loaded dynamically -->
+                        <tbody id="reliefcenters-tbody">
+                            <!-- Relief centres data will be loaded dynamically -->
                             <tr>
-                                <td colspan="8" class="text-center">Loading hospitals...</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            
-            <!-- Shelters Tab Content -->
-            <div id="shelters" class="tab-content">
-                <div class="table-container">
-                    <div class="table-header">
-                        <h2>Shelters Management</h2>
-                        <div class="table-actions">
-                            <input type="text" class="search-box" placeholder="Search shelters...">
-                            <button class="btn btn-primary" id="add-shelter-btn">
-                                <i class="fas fa-plus"></i> Add Shelter
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Name</th>
-                                <th>Capacity</th>
-                                <th>Occupancy</th>
-                                <th>Contact Person</th>
-                                <th>Phone</th>
-                                <th>Address</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="shelters-tbody">
-                            <!-- Shelters data will be loaded dynamically -->
-                            <tr>
-                                <td colspan="8" class="text-center">Loading shelters...</td>
+                                <td colspan="8" class="text-center">Loading relief centres...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1116,6 +1119,68 @@
             
             // Setup refresh buttons
             document.getElementById('refresh-activities').addEventListener('click', loadRecentActivities);
+
+            // Filter event listeners for resources
+            const searchResources = document.getElementById('search-resources');
+            if (searchResources) {
+                searchResources.addEventListener('input', debounce(loadResources, 300));
+            }
+            const filterResType = document.getElementById('filter-resource-type');
+            if (filterResType) {
+                filterResType.addEventListener('change', loadResources);
+            }
+            const filterLowStock = document.getElementById('filter-low-stock');
+            if (filterLowStock) {
+                filterLowStock.addEventListener('change', loadResources);
+            }
+
+            // Filter event listeners for organizations
+            const filterOrgType = document.getElementById('filter-org-type');
+            if (filterOrgType) {
+                filterOrgType.addEventListener('change', loadOrganizations);
+            }
+            const searchOrgs = document.getElementById('search-orgs');
+            if (searchOrgs) {
+                searchOrgs.addEventListener('input', debounce(loadOrganizations, 300));
+            }
+
+            // Populate resource types dropdown for filtering
+            fetch('/resource-types')
+                .then(res => res.json())
+                .then(types => {
+                    if (filterResType) {
+                        types.forEach(t => {
+                            const opt = document.createElement('option');
+                            opt.value = t.resource_id;
+                            opt.textContent = t.resource_name;
+                            filterResType.appendChild(opt);
+                        });
+                    }
+                })
+                .catch(() => {});
+
+            function debounce(func, wait) {
+                let timeout;
+                return function executedFunction(...args) {
+                    const later = () => {
+                        clearTimeout(timeout);
+                        func(...args);
+                    };
+                    clearTimeout(timeout);
+                    timeout = setTimeout(later, wait);
+                };
+            }
+
+            // Setup logout button
+            const logoutItem = document.getElementById('sidebar-logout');
+            if (logoutItem) {
+                logoutItem.addEventListener('click', async function() {
+                    try {
+                        await fetch('/logout', { method: 'POST' });
+                    } catch (e) {}
+                    window.location.href = '/';
+                });
+            }
         });
 
         // Setup sidebar navigation
@@ -1166,10 +1231,67 @@
                             case 'volunteers':
                                 loadVolunteers();
                                 break;
+                            case 'reliefcenters':
+                                loadReliefCenters();
+                                break;
                             case 'vehicles':
                                 loadVehicles();
                                 break;
-                            case 'organizations':
+                            case 'reliefcenters':
+                            formHTML += `
+                                <div class="form-group">
+                                    <label for="center_name">Centre Name</label>
+                                    <input type="text" class="form-control" id="center_name" name="center_name" value="${entity.center_name}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="location">Location</label>
+                                    <input type="text" class="form-control" id="location" name="location" value="${entity.location || entity.center_location || ''}">
+                                </div>
+                                <div class="form-group">
+                                    <label for="shelter_id">Linked Shelter ID</label>
+                                    <input type="number" class="form-control" id="shelter_id" name="shelter_id" value="${entity.shelter_id || ''}">
+                                </div>
+                                <div class="form-group">
+                                    <label for="hospital_id">Linked Hospital ID</label>
+                                    <input type="number" class="form-control" id="hospital_id" name="hospital_id" value="${entity.hospital_id || ''}">
+                                </div>
+                                <div class="form-group">
+                                    <label for="resource_id">Linked Resource ID</label>
+                                    <input type="number" class="form-control" id="resource_id" name="resource_id" value="${entity.resource_id || ''}">
+                                </div>
+                            `;
+                            break;
+
+                        case 'donations':
+                            formHTML += `
+                                <div class="form-group">
+                                    <label for="donar_name">Donor Name</label>
+                                    <input type="text" class="form-control" id="donar_name" name="donar_name" value="${entity.donar_name}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="status">Status</label>
+                                    <select class="form-control" id="status" name="status" required>
+                                        <option value="sent" ${entity.status === 'sent' ? 'selected' : ''}>Sent</option>
+                                        <option value="received" ${entity.status === 'received' ? 'selected' : ''}>Received</option>
+                                        <option value="distributed" ${entity.status === 'distributed' ? 'selected' : ''}>Distributed</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="donation_type">Donation Type</label>
+                                    <input type="text" class="form-control" id="donation_type" name="donation_type" value="${entity.donation_type}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="donation_amount">Donation Amount ($)</label>
+                                    <input type="number" step="0.01" class="form-control" id="donation_amount" name="donation_amount" value="${entity.donation_amount || ''}">
+                                </div>
+                                <div class="form-group">
+                                    <label for="request_id">Target Request ID</label>
+                                    <input type="number" class="form-control" id="request_id" name="request_id" value="${entity.request_id || ''}">
+                                </div>
+                            `;
+                            break;
+
+                        case 'organizations':
                                 loadOrganizations();
                                 break;
                             case 'hospitals':
@@ -1225,6 +1347,7 @@
                 'add-request-btn': { title: 'Add New Request', entity: 'requests' },
                 'add-donation-btn': { title: 'Add New Donation', entity: 'donations' },
                 'add-volunteer-btn': { title: 'Add New Volunteer', entity: 'volunteers' },
+                'add-center-btn': { title: 'Add Relief Centre', entity: 'reliefcenters' },
                 'add-vehicle-btn': { title: 'Add New Vehicle', entity: 'vehicles' },
                 'add-org-btn': { title: 'Add New Organization', entity: 'organizations' },
                 'add-hospital-btn': { title: 'Add New Hospital', entity: 'hospitals' },
@@ -1245,16 +1368,24 @@
         function loadDashboardStats() {
             fetch('/dashboard/stats')
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
+                    if (!response.ok) throw new Error('Network response was not ok');
                     return response.json();
                 })
                 .then(data => {
-                    document.getElementById('total-users').textContent = data.totalUsers;
-                    document.getElementById('total-volunteers').textContent = data.totalVolunteers;
-                    document.getElementById('total-requests').textContent = data.totalRequests;
-                    document.getElementById('total-vehicles').textContent = data.totalVehicles;
+                    if (document.getElementById('total-users')) document.getElementById('total-users').textContent = data.totalUsers || 0;
+                    if (document.getElementById('total-all-requests')) document.getElementById('total-all-requests').textContent = data.totalAllRequests || data.totalRequests || 0;
+                    if (document.getElementById('total-requests')) document.getElementById('total-requests').textContent = data.totalRequests || 0;
+                    if (document.getElementById('total-resources')) document.getElementById('total-resources').textContent = data.totalResources || 0;
+                    if (document.getElementById('total-relief-centers')) document.getElementById('total-relief-centers').textContent = data.totalReliefCenters || 0;
+                    if (document.getElementById('total-organizations')) document.getElementById('total-organizations').textContent = data.totalOrganizations || 0;
+                    if (document.getElementById('total-donations')) {
+                        const money = Number(data.totalDonations || 0);
+                        document.getElementById('total-donations').textContent = '$' + money.toLocaleString();
+                    }
+                    if (document.getElementById('total-donations-label')) {
+                        document.getElementById('total-donations-label').textContent = (data.totalDonationsCount || 0) + ' Total Contributions';
+                    }
+                    if (document.getElementById('total-volunteers')) document.getElementById('total-volunteers').textContent = data.totalVolunteers || 0;
                 })
                 .catch(error => {
                     console.error('Error loading dashboard stats:', error);
@@ -1266,9 +1397,7 @@
         function loadRecentActivities() {
             fetch('/dashboard/recent-activities')
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
+                    if (!response.ok) throw new Error('Network response was not ok');
                     return response.json();
                 })
                 .then(activities => {
@@ -1283,11 +1412,11 @@
                     activities.forEach(activity => {
                         const row = document.createElement('tr');
                         row.innerHTML = `
-                            <td>${activity.activity}</td>
-                            <td>${activity.user}</td>
-                            <td>${activity.type}</td>
-                            <td>${activity.time}</td>
-                            <td><span class="status-badge status-${activity.status.toLowerCase()}">${activity.status}</span></td>
+                            <td>${escapeHtml(activity.activity)}</td>
+                            <td>${escapeHtml(activity.user || 'Unknown')}</td>
+                            <td>${escapeHtml(activity.type)}</td>
+                            <td>${escapeHtml(activity.time)}</td>
+                            <td><span class="status-badge status-${escapeHtml(activity.status.toLowerCase())}">${escapeHtml(activity.status)}</span></td>
                         `;
                         tbody.appendChild(row);
                     });
@@ -1301,430 +1430,449 @@
 
         // Load users data
         function loadUsers() {
+            const searchVal = document.getElementById('search-users') ? document.getElementById('search-users').value.trim().toLowerCase() : '';
+            const tbody = document.getElementById('users-tbody');
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center"><div class="loader"></div></td></tr>';
+
             fetch('/dashboard/users')
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
+                    if (!response.ok) throw new Error('Network response was not ok');
                     return response.json();
                 })
                 .then(users => {
-                    const tbody = document.getElementById('users-tbody');
                     tbody.innerHTML = '';
                     
-                    if (users.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="5" class="text-center">No users found</td></tr>';
+                    let filtered = users;
+                    if (searchVal) {
+                        filtered = filtered.filter(u => 
+                            (u.fname && u.fname.toLowerCase().includes(searchVal)) ||
+                            (u.email && u.email.toLowerCase().includes(searchVal)) ||
+                            (u.username && u.username.toLowerCase().includes(searchVal)) ||
+                            (u.role && u.role.toLowerCase().includes(searchVal))
+                        );
+                    }
+
+                    if (filtered.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="padding:20px; color:var(--text-light);">No user accounts found matching criteria</td></tr>';
                         return;
                     }
                     
-                    users.forEach(user => {
+                    filtered.forEach(user => {
                         const row = document.createElement('tr');
+                        const roleBadge = user.role === 'Admin'
+                            ? '<span class="status-badge" style="background:#fed7d7; color:#9b2c2c; font-weight:700;">Admin</span>'
+                            : (user.role === 'Volunteer' 
+                                ? '<span class="status-badge" style="background:#bee3f8; color:#2b6cb0; font-weight:600;">Volunteer</span>'
+                                : '<span class="status-badge" style="background:#e2e8f0; color:#4a5568;">' + (user.role || 'Victim') + '</span>');
+
                         row.innerHTML = `
-                            <td>${user.user_id}</td>
-                            <td>${user.fname}</td>
-                            <td>${user.email}</td>
-                            <td>${user.username}</td>
+                            <td><strong>#${user.user_id}</strong></td>
+                            <td>${escapeHtml(user.username || 'N/A')}</td>
+                            <td>${escapeHtml(user.fname)}</td>
+                            <td>${escapeHtml(user.email)}</td>
+                            <td>${roleBadge}</td>
                             <td class="actions">
-                                <span class="action-btn view-btn" data-id="${user.user_id}"><i class="fas fa-eye"></i></span>
-                                <span class="action-btn edit-btn" data-id="${user.user_id}"><i class="fas fa-edit"></i></span>
-                                <span class="action-btn delete-btn" data-id="${user.user_id}"><i class="fas fa-trash"></i></span>
+                                <span class="action-btn view-btn" data-id="${user.user_id}" title="View"><i class="fas fa-eye"></i></span>
+                                <span class="action-btn delete-btn" data-id="${user.user_id}" title="Delete"><i class="fas fa-trash"></i></span>
                             </td>
                         `;
                         tbody.appendChild(row);
                     });
                     
-                    // Set up action buttons
                     setupActionButtons('users');
                 })
                 .catch(error => {
                     console.error('Error loading users:', error);
-                    document.getElementById('users-tbody').innerHTML = 
-                        '<tr><td colspan="5" class="text-center">Error loading users</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="color:var(--danger); padding:20px;">Error loading users from server</td></tr>';
                 });
         }
 
-        // Load requests data
+        // Load requests data with filtering & search
         function loadRequests() {
+            const searchVal = document.getElementById('search-requests') ? document.getElementById('search-requests').value.trim().toLowerCase() : '';
+            const statusVal = document.getElementById('filter-request-status') ? document.getElementById('filter-request-status').value : '';
+            const tbody = document.getElementById('requests-tbody');
+            tbody.innerHTML = '<tr><td colspan="10" class="text-center"><div class="loader"></div></td></tr>';
+
             fetch('/dashboard/requests')
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
+                    if (!response.ok) throw new Error('Network response was not ok');
                     return response.json();
                 })
                 .then(requests => {
-                    const tbody = document.getElementById('requests-tbody');
                     tbody.innerHTML = '';
                     
-                    if (requests.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="8" class="text-center">No requests found</td></tr>';
+                    let filtered = requests;
+                    if (statusVal) {
+                        filtered = filtered.filter(r => r.status && r.status.toLowerCase() === statusVal.toLowerCase());
+                    }
+                    if (searchVal) {
+                        filtered = filtered.filter(r => 
+                            (r.victim_name && r.victim_name.toLowerCase().includes(searchVal)) ||
+                            (r.user_email && r.user_email.toLowerCase().includes(searchVal)) ||
+                            (r.resource_name && r.resource_name.toLowerCase().includes(searchVal)) ||
+                            (r.location && r.location.toLowerCase().includes(searchVal))
+                        );
+                    }
+
+                    if (filtered.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="10" class="text-center" style="padding:20px; color:var(--text-light);">No emergency requests found</td></tr>';
                         return;
                     }
                     
-                    requests.forEach(request => {
+                    filtered.forEach(request => {
                         const row = document.createElement('tr');
+                        const priorityColor = request.priority === 'CRITICAL' ? '#e53e3e' : (request.priority === 'HIGH' ? '#dd6b20' : '#4a5568');
+
                         row.innerHTML = `
-                            <td>${request.request_id}</td>
-                            <td>${request.victim_name}</td>
-                            <td>${request.resource_name}</td>
-                            <td>${request.quantity}</td>
-                            <td><span class="status-badge status-${request.status.toLowerCase()}">${request.status}</span></td>
-                            <td>${request.priority}</td>
+                            <td><strong>#${request.request_id}</strong></td>
+                            <td>${escapeHtml(request.victim_name)}</td>
+                            <td>${escapeHtml(request.user_email || 'N/A')}<br><small style="color:var(--text-light);">${escapeHtml(request.user_name || '')}</small></td>
+                            <td><span style="font-weight:600; color:var(--primary);">${escapeHtml(request.resource_name || 'General')}</span></td>
+                            <td><strong>${request.quantity}</strong></td>
+                            <td><span style="font-weight:700; color:${priorityColor}">${escapeHtml(request.priority)}</span></td>
+                            <td>${escapeHtml(request.location || 'N/A')}</td>
                             <td>${formatDate(request.requested_date)}</td>
+                            <td><span class="status-badge status-${request.status ? escapeHtml(request.status.toLowerCase()) : 'pending'}">${escapeHtml(request.status)}</span></td>
                             <td class="actions">
-                                <span class="action-btn view-btn" data-id="${request.request_id}"><i class="fas fa-eye"></i></span>
-                                <span class="action-btn edit-btn" data-id="${request.request_id}"><i class="fas fa-edit"></i></span>
-                                <span class="action-btn delete-btn" data-id="${request.request_id}"><i class="fas fa-trash"></i></span>
+                                <span class="action-btn view-btn" data-id="${request.request_id}" title="View Details"><i class="fas fa-eye"></i></span>
+                                <span class="action-btn edit-btn" data-id="${request.request_id}" title="Update Status / Notes"><i class="fas fa-edit"></i></span>
+                                <span class="action-btn delete-btn" data-id="${request.request_id}" title="Delete"><i class="fas fa-trash"></i></span>
                             </td>
                         `;
                         tbody.appendChild(row);
                     });
                     
-                    // Set up action buttons
                     setupActionButtons('requests');
                 })
                 .catch(error => {
                     console.error('Error loading requests:', error);
-                    document.getElementById('requests-tbody').innerHTML = 
-                        '<tr><td colspan="8" class="text-center">Error loading requests</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="10" class="text-center" style="color:var(--danger); padding:20px;">Error loading emergency requests</td></tr>';
                 });
         }
 
-        // Load resources data
+        // Load resources data with search and low-stock filters
         function loadResources() {
-            fetch('/dashboard/resources')
+            const searchVal = document.getElementById('search-resources') ? document.getElementById('search-resources').value.trim() : '';
+            const typeVal = document.getElementById('filter-resource-type') ? document.getElementById('filter-resource-type').value : '';
+            const lowStockChecked = document.getElementById('filter-low-stock') ? document.getElementById('filter-low-stock').checked : false;
+            const tbody = document.getElementById('resources-tbody');
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center"><div class="loader"></div></td></tr>';
+
+            let url = '/dashboard/resources?';
+            if (typeVal) url += 'resource_id=' + encodeURIComponent(typeVal) + '&';
+            if (searchVal) url += 'location=' + encodeURIComponent(searchVal) + '&';
+            if (lowStockChecked) url += 'low_stock=true&';
+
+            fetch(url)
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
+                    if (!response.ok) throw new Error('Network response was not ok');
                     return response.json();
                 })
                 .then(resources => {
-                    const tbody = document.getElementById('resources-tbody');
                     tbody.innerHTML = '';
                     
                     if (resources.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="7" class="text-center">No resources found</td></tr>';
+                        tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="padding:20px; color:var(--text-light);">No resource inventory records found</td></tr>';
                         return;
                     }
                     
                     resources.forEach(resource => {
                         const row = document.createElement('tr');
+                        const isLowStock = resource.quantity <= 10;
+                        const statusBadge = isLowStock 
+                            ? '<span class="status-badge" style="background:#fed7d7; color:#c53030; font-weight:700;"><i class="fas fa-exclamation-triangle"></i> Low Stock</span>'
+                            : '<span class="status-badge status-approved"><i class="fas fa-check-circle"></i> Adequate</span>';
+
                         row.innerHTML = `
-                            <td>${resource.id}</td>
-                            <td>${resource.resource_name}</td>
-                            <td>${resource.quantity}</td>
-                            <td>${resource.unit}</td>
-                            <td>${resource.location}</td>
-                            <td>${resource.expiry_date ? formatDate(resource.expiry_date) : 'N/A'}</td>
+                            <td><strong>#${resource.id}</strong></td>
+                            <td><span style="font-weight:700; color:var(--primary);">${escapeHtml(resource.resource_name)}</span></td>
+                            <td><span style="font-weight:700; font-size:1.05rem; ${isLowStock ? 'color:#e53e3e;' : 'color:#2b6cb0;'}">${resource.quantity}</span></td>
+                            <td>${escapeHtml(resource.unit)}</td>
+                            <td>${escapeHtml(resource.location)}</td>
+                            <td>${resource.expiry_date ? formatDate(resource.expiry_date) : '<span style="color:var(--text-light);">None</span>'}</td>
+                            <td>${statusBadge}</td>
                             <td class="actions">
-                                <span class="action-btn view-btn" data-id="${resource.id}"><i class="fas fa-eye"></i></span>
-                                <span class="action-btn edit-btn" data-id="${resource.id}"><i class="fas fa-edit"></i></span>
-                                <span class="action-btn delete-btn" data-id="${resource.id}"><i class="fas fa-trash"></i></span>
+                                <span class="action-btn view-btn" data-id="${resource.id}" title="View Details"><i class="fas fa-eye"></i></span>
+                                <span class="action-btn edit-btn" data-id="${resource.id}" title="Edit Stock / Location"><i class="fas fa-edit"></i></span>
+                                <span class="action-btn delete-btn" data-id="${resource.id}" title="Delete Resource"><i class="fas fa-trash"></i></span>
                             </td>
                         `;
                         tbody.appendChild(row);
                     });
                     
-                    // Set up action buttons
                     setupActionButtons('resources');
                 })
                 .catch(error => {
                     console.error('Error loading resources:', error);
-                    document.getElementById('resources-tbody').innerHTML = 
-                        '<tr><td colspan="7" class="text-center">Error loading resources</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="color:var(--danger); padding:20px;">Error loading resources from database</td></tr>';
                 });
         }
 
         // Load donations data
         function loadDonations() {
+            const searchVal = document.getElementById('search-donations') ? document.getElementById('search-donations').value.trim().toLowerCase() : '';
+            const tbody = document.getElementById('donations-tbody');
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center"><div class="loader"></div></td></tr>';
+
             fetch('/dashboard/donations')
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
+                    if (!response.ok) throw new Error('Network response was not ok');
                     return response.json();
                 })
                 .then(donations => {
-                    const tbody = document.getElementById('donations-tbody');
                     tbody.innerHTML = '';
                     
-                    if (donations.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="8" class="text-center">No donations found</td></tr>';
+                    let filtered = donations;
+                    if (searchVal) {
+                        filtered = filtered.filter(d => 
+                            (d.donar_name && d.donar_name.toLowerCase().includes(searchVal)) ||
+                            (d.donar_email && d.donar_email.toLowerCase().includes(searchVal)) ||
+                            (d.donar_organization_name && d.donar_organization_name.toLowerCase().includes(searchVal)) ||
+                            (d.donation_type && d.donation_type.toLowerCase().includes(searchVal))
+                        );
+                    }
+
+                    if (filtered.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="padding:20px; color:var(--text-light);">No donation records found</td></tr>';
                         return;
                     }
                     
                     donations.forEach(donation => {
                         const row = document.createElement('tr');
                         const amountDisplay = donation.donation_type === 'MONEY' 
-                            ? `$${donation.donation_amount}` 
-                            : `${donation.donation_type_qty || 'N/A'}`;
+                            ? '<strong style="color:#276749;">$' + Number(donation.donation_amount || 0).toLocaleString() + '</strong>' 
+                            : '<strong>' + (donation.donation_type_qty || 0) + '</strong> units (' + escapeHtml(donation.resource_name || donation.donation_type) + ')';
                         
+                        const targetRequest = donation.request_id 
+                            ? '<strong>Request #' + donation.request_id + '</strong><br><small style="color:var(--text-light);">' + escapeHtml(donation.victim_name || '') + '</small>'
+                            : '<span style="color:var(--text-light);">General Relief Fund</span>';
+
                         row.innerHTML = `
-                            <td>${donation.donation_id}</td>
-                            <td>${donation.donar_name}</td>
-                            <td>${donation.donar_email || 'N/A'}</td>
-                            <td>${donation.donar_organization_name || 'N/A'}</td>
-                            <td>${donation.donation_type}</td>
+                            <td><strong>#${donation.donation_id}</strong></td>
+                            <td><strong>${escapeHtml(donation.donar_name)}</strong><br><small style="color:var(--text-light);">${escapeHtml(donation.donar_organization_name || 'Individual')}</small></td>
+                            <td>${escapeHtml(donation.donar_email || 'N/A')}<br><small style="color:var(--text-light);">${escapeHtml(donation.donar_phone || '')}</small></td>
+                            <td><span class="status-badge" style="background:#e2e8f0; color:#2d3748; font-weight:600;">${escapeHtml(donation.donation_type)}</span></td>
                             <td>${amountDisplay}</td>
-                            <td><span class="status-badge status-${donation.status.toLowerCase()}">${donation.status}</span></td>
+                            <td>${targetRequest}</td>
+                            <td><span class="status-badge status-${donation.status ? escapeHtml(donation.status.toLowerCase()) : 'sent'}">${escapeHtml(donation.status)}</span></td>
                             <td class="actions">
-                                <span class="action-btn view-btn" data-id="${donation.donation_id}"><i class="fas fa-eye"></i></span>
-                                <span class="action-btn edit-btn" data-id="${donation.donation_id}"><i class="fas fa-edit"></i></span>
-                                <span class="action-btn delete-btn" data-id="${donation.donation_id}"><i class="fas fa-trash"></i></span>
+                                <span class="action-btn view-btn" data-id="${donation.donation_id}" title="View Details"><i class="fas fa-eye"></i></span>
+                                <span class="action-btn edit-btn" data-id="${donation.donation_id}" title="Update Donation Status"><i class="fas fa-edit"></i></span>
+                                <span class="action-btn delete-btn" data-id="${donation.donation_id}" title="Delete Donation"><i class="fas fa-trash"></i></span>
                             </td>
                         `;
                         tbody.appendChild(row);
                     });
                     
-                    // Set up action buttons
                     setupActionButtons('donations');
                 })
                 .catch(error => {
                     console.error('Error loading donations:', error);
-                    document.getElementById('donations-tbody').innerHTML = 
-                        '<tr><td colspan="8" class="text-center">Error loading donations</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="color:var(--danger); padding:20px;">Error loading donations</td></tr>';
                 });
         }
 
         // Load volunteers data
         function loadVolunteers() {
+            const searchVal = document.getElementById('search-volunteers') ? document.getElementById('search-volunteers').value.trim().toLowerCase() : '';
+            const tbody = document.getElementById('volunteers-tbody');
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center"><div class="loader"></div></td></tr>';
+
             fetch('/dashboard/volunteers')
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
+                    if (!response.ok) throw new Error('Network response was not ok');
                     return response.json();
                 })
                 .then(volunteers => {
-                    const tbody = document.getElementById('volunteers-tbody');
                     tbody.innerHTML = '';
                     
-                    if (volunteers.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="8" class="text-center">No volunteers found</td></tr>';
+                    let filtered = volunteers;
+                    if (searchVal) {
+                        filtered = filtered.filter(v => 
+                            (v.user_name && v.user_name.toLowerCase().includes(searchVal)) ||
+                            (v.user_email && v.user_email.toLowerCase().includes(searchVal)) ||
+                            (v.organization_name && v.organization_name.toLowerCase().includes(searchVal)) ||
+                            (v.skills && v.skills.toLowerCase().includes(searchVal)) ||
+                            (v.vol_area && v.vol_area.toLowerCase().includes(searchVal))
+                        );
+                    }
+
+                    if (filtered.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="9" class="text-center" style="padding:20px; color:var(--text-light);">No volunteer records found</td></tr>';
                         return;
                     }
                     
-                    volunteers.forEach(volunteer => {
+                    filtered.forEach(volunteer => {
                         const row = document.createElement('tr');
+                        const skillsBadges = volunteer.skills 
+                            ? volunteer.skills.split(',').map(s => '<span class="status-badge" style="background:#e8f4fd; color:#2b6cb0; margin:2px;">' + escapeHtml(s.trim()) + '</span>').join(' ')
+                            : '<span style="color:var(--text-light);">General Operations</span>';
+
                         row.innerHTML = `
-                            <td>${volunteer.volunteer_id}</td>
-                            <td>${volunteer.user_name}</td>
-                            <td>${volunteer.vol_org || 'N/A'}</td>
-                            <td>${volunteer.skills}</td>
-                            <td>${volunteer.availability}</td>
-                            <td>${volunteer.vol_area || 'N/A'}</td>
-                            <td><span class="status-badge status-${volunteer.status.toLowerCase().replace(/\s+/g, '-')}">${volunteer.status}</span></td>
+                            <td><strong>#${volunteer.volunteer_id}</strong></td>
+                            <td><strong>${escapeHtml(volunteer.user_name)}</strong></td>
+                            <td>${escapeHtml(volunteer.user_email || 'N/A')}</td>
+                            <td>${escapeHtml(volunteer.organization_name || volunteer.vol_org || 'Independent')}</td>
+                            <td>${skillsBadges}</td>
+                            <td>${escapeHtml(volunteer.availability)}</td>
+                            <td>${escapeHtml(volunteer.vol_area || 'Central District')}</td>
+                            <td><span class="status-badge status-${volunteer.status.toLowerCase().replace(/\s+/g, '-')}">${escapeHtml(volunteer.status)}</span></td>
                             <td class="actions">
-                                <span class="action-btn view-btn" data-id="${volunteer.volunteer_id}"><i class="fas fa-eye"></i></span>
-                                <span class="action-btn edit-btn" data-id="${volunteer.volunteer_id}"><i class="fas fa-edit"></i></span>
-                                <span class="action-btn delete-btn" data-id="${volunteer.volunteer_id}"><i class="fas fa-trash"></i></span>
+                                <span class="action-btn view-btn" data-id="${volunteer.volunteer_id}" title="View Profile"><i class="fas fa-eye"></i></span>
+                                <span class="action-btn edit-btn" data-id="${volunteer.volunteer_id}" title="Update Availability / Status"><i class="fas fa-edit"></i></span>
+                                <span class="action-btn delete-btn" data-id="${volunteer.volunteer_id}" title="Delete Record"><i class="fas fa-trash"></i></span>
                             </td>
                         `;
                         tbody.appendChild(row);
                     });
                     
-                    // Set up action buttons
                     setupActionButtons('volunteers');
                 })
                 .catch(error => {
                     console.error('Error loading volunteers:', error);
-                    document.getElementById('volunteers-tbody').innerHTML = 
-                        '<tr><td colspan="8" class="text-center">Error loading volunteers</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="9" class="text-center" style="color:var(--danger); padding:20px;">Error loading volunteers</td></tr>';
                 });
         }
 
-        // Load vehicles data
-        function loadVehicles() {
-            fetch('/dashboard/vehicles')
+        // Load relief centres data
+        function loadReliefCenters() {
+            const searchVal = document.getElementById('search-centers') ? document.getElementById('search-centers').value.trim().toLowerCase() : '';
+            const tbody = document.getElementById('reliefcenters-tbody');
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center"><div class="loader"></div></td></tr>';
+
+            fetch('/dashboard/reliefcenters')
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
+                    if (!response.ok) throw new Error('Network response was not ok');
                     return response.json();
                 })
-                .then(vehicles => {
-                    const tbody = document.getElementById('vehicles-tbody');
+                .then(centers => {
                     tbody.innerHTML = '';
                     
-                    if (vehicles.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="8" class="text-center">No vehicles found</td></tr>';
+                    let filtered = centers;
+                    if (searchVal) {
+                        filtered = filtered.filter(c => 
+                            (c.center_name && c.center_name.toLowerCase().includes(searchVal)) ||
+                            (c.center_location && c.center_location.toLowerCase().includes(searchVal)) ||
+                            (c.shelter_name && c.shelter_name.toLowerCase().includes(searchVal)) ||
+                            (c.hospital_name && c.hospital_name.toLowerCase().includes(searchVal))
+                        );
+                    }
+
+                    if (filtered.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="padding:20px; color:var(--text-light);">No relief centres registered</td></tr>';
                         return;
                     }
-                    
-                    vehicles.forEach(vehicle => {
+
+                    filtered.forEach(c => {
                         const row = document.createElement('tr');
-                        const statusClass = vehicle.veh_status.toLowerCase().replace('-', '');
-                        
+                        const shelterInfo = c.shelter_name 
+                            ? '<strong>' + escapeHtml(c.shelter_name) + '</strong>'
+                            : '<span style="color:var(--text-light);">None linked</span>';
+                        const shelterCap = c.shelter_capacity 
+                            ? (c.shelter_occupancy || 0) + ' / ' + c.shelter_capacity + ' beds occupied'
+                            : 'N/A';
+                        const hospitalInfo = c.hospital_name 
+                            ? escapeHtml(c.hospital_name) + ' (' + (c.hospital_occupancy || 0) + '/' + (c.hospital_capacity || 0) + ' beds)'
+                            : '<span style="color:var(--text-light);">None linked</span>';
+                        const resourceInfo = c.resource_name 
+                            ? '<strong>' + (c.resource_quantity || 0) + '</strong> ' + escapeHtml(c.resource_name)
+                            : '<span style="color:var(--text-light);">None assigned</span>';
+
                         row.innerHTML = `
-                            <td>${vehicle.vehicle_id}</td>
-                            <td>${vehicle.vehicle_type}</td>
-                            <td>${vehicle.registration_number}</td>
-                            <td>${vehicle.capacity}</td>
-                            <td>${vehicle.current_location || 'N/A'}</td>
-                            <td><span class="status-badge status-${statusClass}">${vehicle.veh_status}</span></td>
-                            <td>${vehicle.driver_contact || 'N/A'}</td>
+                            <td><strong>#${c.center_id}</strong></td>
+                            <td><strong>${escapeHtml(c.center_name)}</strong></td>
+                            <td>${escapeHtml(c.center_location || 'N/A')}</td>
+                            <td>${shelterInfo}</td>
+                            <td>${shelterCap}</td>
+                            <td>${hospitalInfo}</td>
+                            <td>${resourceInfo}</td>
                             <td class="actions">
-                                <span class="action-btn view-btn" data-id="${vehicle.vehicle_id}"><i class="fas fa-eye"></i></span>
-                                <span class="action-btn edit-btn" data-id="${vehicle.vehicle_id}"><i class="fas fa-edit"></i></span>
-                                <span class="action-btn delete-btn" data-id="${vehicle.vehicle_id}"><i class="fas fa-trash"></i></span>
+                                <span class="action-btn view-btn" data-id="${c.center_id}" title="View Details"><i class="fas fa-eye"></i></span>
+                                <span class="action-btn edit-btn" data-id="${c.center_id}" title="Edit Centre"><i class="fas fa-edit"></i></span>
+                                <span class="action-btn delete-btn" data-id="${c.center_id}" title="Delete Centre"><i class="fas fa-trash"></i></span>
                             </td>
                         `;
                         tbody.appendChild(row);
                     });
-                    
-                    // Set up action buttons
-                    setupActionButtons('vehicles');
+                    setupActionButtons('reliefcenters');
                 })
-                .catch(error => {
-                    console.error('Error loading vehicles:', error);
-                    document.getElementById('vehicles-tbody').innerHTML = 
-                        '<tr><td colspan="8" class="text-center">Error loading vehicles</td></tr>';
+                .catch(err => {
+                    console.error('Error loading relief centres:', err);
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="color:var(--danger); padding:20px;">Error loading relief centres</td></tr>';
                 });
         }
 
         // Load organizations data
         function loadOrganizations() {
+            const orgTypeVal = document.getElementById('filter-org-type') ? document.getElementById('filter-org-type').value : '';
+            const searchVal = document.getElementById('search-orgs') ? document.getElementById('search-orgs').value.trim().toLowerCase() : '';
+            const tbody = document.getElementById('organizations-tbody');
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center"><div class="loader"></div></td></tr>';
+
             fetch('/dashboard/organizations')
                 .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
+                    if (!response.ok) throw new Error('Network response was not ok');
                     return response.json();
                 })
                 .then(organizations => {
-                    const tbody = document.getElementById('organizations-tbody');
                     tbody.innerHTML = '';
                     
-                    if (organizations.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="8" class="text-center">No organizations found</td></tr>';
+                    let filtered = organizations;
+                    if (orgTypeVal) {
+                        filtered = filtered.filter(o => o.organization_type && o.organization_type.toLowerCase().includes(orgTypeVal.toLowerCase()));
+                    }
+                    if (searchVal) {
+                        filtered = filtered.filter(o => 
+                            (o.organization_name && o.organization_name.toLowerCase().includes(searchVal)) ||
+                            (o.contact_person && o.contact_person.toLowerCase().includes(searchVal)) ||
+                            (o.address && o.address.toLowerCase().includes(searchVal))
+                        );
+                    }
+
+                    if (filtered.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="padding:20px; color:var(--text-light);">No organizations found</td></tr>';
                         return;
                     }
                     
-                    organizations.forEach(org => {
+                    filtered.forEach(org => {
                         const row = document.createElement('tr');
                         row.innerHTML = `
-                            <td>${org.organization_id}</td>
-                            <td>${org.organization_name}</td>
-                            <td>${org.organization_type}</td>
-                            <td>${org.contact_person}</td>
-                            <td>${org.cp_email}</td>
-                            <td>${org.cp_phone}</td>
-                            <td>${org.address}</td>
+                            <td><strong>#${org.organization_id}</strong></td>
+                            <td><strong>${escapeHtml(org.organization_name)}</strong></td>
+                            <td><span class="status-badge" style="background:#e2e8f0; color:#2d3748; font-weight:600;">${escapeHtml(org.organization_type)}</span></td>
+                            <td>${escapeHtml(org.contact_person)}</td>
+                            <td>${escapeHtml(org.cp_email)}</td>
+                            <td>${escapeHtml(org.cp_phone)}</td>
+                            <td>${escapeHtml(org.address)}</td>
                             <td class="actions">
-                                <span class="action-btn view-btn" data-id="${org.organization_id}"><i class="fas fa-eye"></i></span>
-                                <span class="action-btn edit-btn" data-id="${org.organization_id}"><i class="fas fa-edit"></i></span>
-                                <span class="action-btn delete-btn" data-id="${org.organization_id}"><i class="fas fa-trash"></i></span>
+                                <span class="action-btn view-btn" data-id="${org.organization_id}" title="View Details"><i class="fas fa-eye"></i></span>
+                                <span class="action-btn edit-btn" data-id="${org.organization_id}" title="Edit Organization"><i class="fas fa-edit"></i></span>
+                                <span class="action-btn delete-btn" data-id="${org.organization_id}" title="Delete Organization"><i class="fas fa-trash"></i></span>
                             </td>
                         `;
                         tbody.appendChild(row);
                     });
                     
-                    // Set up action buttons
                     setupActionButtons('organizations');
                 })
                 .catch(error => {
                     console.error('Error loading organizations:', error);
-                    document.getElementById('organizations-tbody').innerHTML = 
-                        '<tr><td colspan="8" class="text-center">Error loading organizations</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="color:var(--danger); padding:20px;">Error loading organizations</td></tr>';
                 });
         }
 
-        // Load hospitals data
-        function loadHospitals() {
-            fetch('/dashboard/hospitals')
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
-                    return response.json();
-                })
-                .then(hospitals => {
-                    const tbody = document.getElementById('hospitals-tbody');
-                    tbody.innerHTML = '';
-                    
-                    if (hospitals.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="8" class="text-center">No hospitals found</td></tr>';
-                        return;
-                    }
-                    
-                    hospitals.forEach(hospital => {
-                        const row = document.createElement('tr');
-                        row.innerHTML = `
-                            <td>${hospital.hospital_id}</td>
-                            <td>${hospital.name}</td>
-                            <td>${hospital.capacity}</td>
-                            <td>${hospital.current_occupancy}</td>
-                            <td>${hospital.contact_person || 'N/A'}</td>
-                            <td>${hospital.phone}</td>
-                            <td>${hospital.location}</td>
-                            <td class="actions">
-                                <span class="action-btn view-btn" data-id="${hospital.hospital_id}"><i class="fas fa-eye"></i></span>
-                                <span class="action-btn edit-btn" data-id="${hospital.hospital_id}"><i class="fas fa-edit"></i></span>
-                                <span class="action-btn delete-btn" data-id="${hospital.hospital_id}"><i class="fas fa-trash"></i></span>
-                            </td>
-                        `;
-                        tbody.appendChild(row);
-                    });
-                    
-                    // Set up action buttons
-                    setupActionButtons('hospitals');
-                })
-                .catch(error => {
-                    console.error('Error loading hospitals:', error);
-                    document.getElementById('hospitals-tbody').innerHTML = 
-                        '<tr><td colspan="8" class="text-center">Error loading hospitals</td></tr>';
-                });
+        // Helper escape function
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
         }
 
-        // Load shelters data
-        function loadShelters() {
-            fetch('/dashboard/shelters')
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
-                    return response.json();
-                })
-                .then(shelters => {
-                    const tbody = document.getElementById('shelters-tbody');
-                    tbody.innerHTML = '';
-                    
-                    if (shelters.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="8" class="text-center">No shelters found</td></tr>';
-                        return;
-                    }
-                    
-                    shelters.forEach(shelter => {
-                        const row = document.createElement('tr');
-                        row.innerHTML = `
-                            <td>${shelter.shelter_id}</td>
-                            <td>${shelter.name}</td>
-                            <td>${shelter.capacity}</td>
-                            <td>${shelter.current_occupancy}</td>
-                            <td>${shelter.contact_person || 'N/A'}</td>
-                            <td>${shelter.phone}</td>
-                            <td>${shelter.address}</td>
-                            <td class="actions">
-                                <span class="action-btn view-btn" data-id="${shelter.shelter_id}"><i class="fas fa-eye"></i></span>
-                                <span class="action-btn edit-btn" data-id="${shelter.shelter_id}"><i class="fas fa-edit"></i></span>
-                                <span class="action-btn delete-btn" data-id="${shelter.shelter_id}"><i class="fas fa-trash"></i></span>
-                            </td>
-                        `;
-                        tbody.appendChild(row);
-                    });
-                    
-                    // Set up action buttons
-                    setupActionButtons('shelters');
-                })
-                .catch(error => {
-                    console.error('Error loading shelters:', error);
-                    document.getElementById('shelters-tbody').innerHTML = 
-                        '<tr><td colspan="8" class="text-center">Error loading shelters</td></tr>';
-                });
-        }
-
-        // Setup action buttons
         function setupActionButtons(entityType) {
             // View buttons
             document.querySelectorAll(`#${entityType}-tbody .view-btn`).forEach(btn => {
@@ -2001,6 +2149,60 @@
                             `;
                             break;
                             
+                        case 'reliefcenters':
+                            formHTML += `
+                                <div class="form-group">
+                                    <label for="center_name">Centre Name</label>
+                                    <input type="text" class="form-control" id="center_name" name="center_name" value="${entity.center_name}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="location">Location</label>
+                                    <input type="text" class="form-control" id="location" name="location" value="${entity.location || entity.center_location || ''}">
+                                </div>
+                                <div class="form-group">
+                                    <label for="shelter_id">Linked Shelter ID</label>
+                                    <input type="number" class="form-control" id="shelter_id" name="shelter_id" value="${entity.shelter_id || ''}">
+                                </div>
+                                <div class="form-group">
+                                    <label for="hospital_id">Linked Hospital ID</label>
+                                    <input type="number" class="form-control" id="hospital_id" name="hospital_id" value="${entity.hospital_id || ''}">
+                                </div>
+                                <div class="form-group">
+                                    <label for="resource_id">Linked Resource ID</label>
+                                    <input type="number" class="form-control" id="resource_id" name="resource_id" value="${entity.resource_id || ''}">
+                                </div>
+                            `;
+                            break;
+
+                        case 'donations':
+                            formHTML += `
+                                <div class="form-group">
+                                    <label for="donar_name">Donor Name</label>
+                                    <input type="text" class="form-control" id="donar_name" name="donar_name" value="${entity.donar_name}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="status">Status</label>
+                                    <select class="form-control" id="status" name="status" required>
+                                        <option value="sent" ${entity.status === 'sent' ? 'selected' : ''}>Sent</option>
+                                        <option value="received" ${entity.status === 'received' ? 'selected' : ''}>Received</option>
+                                        <option value="distributed" ${entity.status === 'distributed' ? 'selected' : ''}>Distributed</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="donation_type">Donation Type</label>
+                                    <input type="text" class="form-control" id="donation_type" name="donation_type" value="${entity.donation_type}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="donation_amount">Donation Amount ($)</label>
+                                    <input type="number" step="0.01" class="form-control" id="donation_amount" name="donation_amount" value="${entity.donation_amount || ''}">
+                                </div>
+                                <div class="form-group">
+                                    <label for="request_id">Target Request ID</label>
+                                    <input type="number" class="form-control" id="request_id" name="request_id" value="${entity.request_id || ''}">
+                                </div>
+                            `;
+                            break;
+
                         case 'organizations':
                             formHTML += `
                                 <div class="form-group">
@@ -2097,6 +2299,23 @@
                 });
         }
 
+        // Helper to reload entity tables and update stats
+        function reloadEntity(entityType) {
+            switch(entityType) {
+                case 'users': loadUsers(); break;
+                case 'resources': loadResources(); break;
+                case 'requests': loadRequests(); break;
+                case 'donations': loadDonations(); break;
+                case 'volunteers': loadVolunteers(); break;
+                case 'vehicles': loadVehicles(); break;
+                case 'reliefcenters': loadReliefCenters(); break;
+                case 'organizations': loadOrganizations(); break;
+                case 'hospitals': loadHospitals(); break;
+                case 'shelters': loadShelters(); break;
+            }
+            loadDashboardStats();
+        }
+
         // Submit edit form
         function submitEditForm(entityType, id) {
             const form = document.getElementById(`edit-${entityType}-form`);
@@ -2124,84 +2343,51 @@
             })
             .then(response => {
                 if (!response.ok) {
-                    throw new Error('Network response was not ok');
+                    return response.json().then(err => { throw new Error(err.error || 'Network response was not ok'); });
                 }
                 return response.json();
             })
             .then(data => {
-                // Close modal
                 document.getElementById('modal').style.display = 'none';
-                
-                // Show success notification
                 showNotification(`${entityType.slice(0, -1)} updated successfully`, 'success');
-                
-                // Reload data
-                switch(entityType) {
-                    case 'users': loadUsers(); break;
-                    case 'resources': loadResources(); break;
-                    case 'requests': loadRequests(); break;
-                    case 'donations': loadDonations(); break;
-                    case 'volunteers': loadVolunteers(); break;
-                    case 'vehicles': loadVehicles(); break;
-                    case 'organizations': loadOrganizations(); break;
-                    case 'hospitals': loadHospitals(); break;
-                    case 'shelters': loadShelters(); break;
-                }
+                reloadEntity(entityType);
             })
             .catch(error => {
                 console.error(`Error updating ${entityType}:`, error);
-                showNotification(`Error updating ${entityType.slice(0, -1)}`, 'error');
+                showNotification(`Error updating ${entityType.slice(0, -1)}: ${error.message}`, 'error');
             });
         }
 
         // Delete entity
         function deleteEntity(entityType, id) {
-            // Show confirmation modal
             const confirmModal = document.getElementById('confirm-modal');
             const confirmMsg = document.getElementById('confirm-message');
             const confirmBtn = document.getElementById('confirm-action');
             
             confirmMsg.textContent = `Are you sure you want to delete this ${entityType.slice(0, -1)}? This action cannot be undone.`;
             
-            // Set up confirm button
             confirmBtn.onclick = function() {
                 fetch(`/dashboard/${entityType}/${id}`, {
                     method: 'DELETE',
                 })
                 .then(response => {
                     if (!response.ok) {
-                        throw new Error('Network response was not ok');
+                        return response.json().then(err => { throw new Error(err.error || 'Network response was not ok'); });
                     }
                     return response.json();
                 })
                 .then(data => {
-                    // Close confirmation modal
                     confirmModal.style.display = 'none';
-                    
-                    // Show success notification
                     showNotification(`${entityType.slice(0, -1)} deleted successfully`, 'success');
-                    
-                    // Reload data
-                    switch(entityType) {
-                        case 'users': loadUsers(); break;
-                        case 'resources': loadResources(); break;
-                        case 'requests': loadRequests(); break;
-                        case 'donations': loadDonations(); break;
-                        case 'volunteers': loadVolunteers(); break;
-                        case 'vehicles': loadVehicles(); break;
-                        case 'organizations': loadOrganizations(); break;
-                        case 'hospitals': loadHospitals(); break;
-                        case 'shelters': loadShelters(); break;
-                    }
+                    reloadEntity(entityType);
                 })
                 .catch(error => {
                     console.error(`Error deleting ${entityType}:`, error);
-                    showNotification(`Error deleting ${entityType.slice(0, -1)}`, 'error');
+                    showNotification(`Error deleting ${entityType.slice(0, -1)}: ${error.message}`, 'error');
                     confirmModal.style.display = 'none';
                 });
             };
             
-            // Show confirmation modal
             confirmModal.style.display = 'block';
         }
 
@@ -2214,50 +2400,298 @@
             
             modalTitle.textContent = title;
             
-            // Generate form based on entity type
             let formHTML = `<form id="add-${entityType}-form">`;
             
             switch(entityType) {
                 case 'resources':
                     formHTML += `
                         <div class="form-group">
-                            <label for="resource_id">Resource Type</label>
-                            <select class="form-control" id="resource_id" name="resource_id" required>
+                            <label for="add_res_type">Resource Type</label>
+                            <select class="form-control" id="add_res_type" name="resource_id" required>
                                 <option value="">Select Resource Type</option>
-                                <!-- Will be populated via API -->
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="quantity">Quantity</label>
-                            <input type="number" class="form-control" id="quantity" name="quantity" required>
+                            <label for="add_res_qty">Quantity</label>
+                            <input type="number" class="form-control" id="add_res_qty" name="quantity" min="0" required>
                         </div>
                         <div class="form-group">
-                            <label for="unit">Unit</label>
-                            <input type="text" class="form-control" id="unit" name="unit" required>
+                            <label for="add_res_unit">Unit</label>
+                            <input type="text" class="form-control" id="add_res_unit" name="unit" placeholder="e.g. boxes, liters, units" required>
                         </div>
                         <div class="form-group">
-                            <label for="location">Location</label>
-                            <input type="text" class="form-control" id="location" name="location" required>
+                            <label for="add_res_loc">Location</label>
+                            <input type="text" class="form-control" id="add_res_loc" name="location" placeholder="e.g. Warehouse Alpha, Shelf 3" required>
                         </div>
                         <div class="form-group">
-                            <label for="expiry_date">Expiry Date</label>
-                            <input type="date" class="form-control" id="expiry_date" name="expiry_date">
+                            <label for="add_res_exp">Expiry Date</label>
+                            <input type="date" class="form-control" id="add_res_exp" name="expiry_date">
                         </div>
                     `;
                     break;
-                
-                // Add more forms for other entity types
-                
+
+                case 'requests':
+                    formHTML += `
+                        <div class="form-group">
+                            <label for="add_req_victim">Victim Name</label>
+                            <input type="text" class="form-control" id="add_req_victim" name="victim_name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_req_res_type">Resource Needed</label>
+                            <select class="form-control" id="add_req_res_type" name="resource_id" required>
+                                <option value="">Select Resource</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_req_qty">Quantity</label>
+                            <input type="number" class="form-control" id="add_req_qty" name="quantity" min="1" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_req_priority">Priority</label>
+                            <select class="form-control" id="add_req_priority" name="priority" required>
+                                <option value="LOW">Low</option>
+                                <option value="MEDIUM" selected>Medium</option>
+                                <option value="HIGH">High</option>
+                                <option value="CRITICAL">Critical</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_req_location">Location / Area</label>
+                            <input type="text" class="form-control" id="add_req_location" name="location" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_req_notes">Additional Notes</label>
+                            <textarea class="form-control" id="add_req_notes" name="additional_notes" rows="3"></textarea>
+                        </div>
+                    `;
+                    break;
+
+                case 'reliefcenters':
+                    formHTML += `
+                        <div class="form-group">
+                            <label for="add_center_name">Centre Name</label>
+                            <input type="text" class="form-control" id="add_center_name" name="center_name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_center_location">Location / Address</label>
+                            <input type="text" class="form-control" id="add_center_location" name="location" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_center_shelter">Linked Shelter</label>
+                            <select class="form-control" id="add_center_shelter" name="shel_id">
+                                <option value="">None (Optional)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_center_hospital">Linked Hospital</label>
+                            <select class="form-control" id="add_center_hospital" name="hos_id">
+                                <option value="">None (Optional)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_center_resource">Linked Resource Item</label>
+                            <select class="form-control" id="add_center_resource" name="res_id">
+                                <option value="">None (Optional)</option>
+                            </select>
+                        </div>
+                    `;
+                    break;
+
+                case 'organizations':
+                    formHTML += `
+                        <div class="form-group">
+                            <label for="add_org_name">Organization Name</label>
+                            <input type="text" class="form-control" id="add_org_name" name="organization_name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_org_type">Organization Type</label>
+                            <select class="form-control" id="add_org_type" name="organization_type" required>
+                                <option value="NGO">NGO</option>
+                                <option value="Government Agency">Government Agency</option>
+                                <option value="International Organization">International Organization</option>
+                                <option value="Medical Relief">Medical Relief</option>
+                                <option value="Educational Institution">Educational Institution</option>
+                                <option value="Private Company">Private Company</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_org_contact">Contact Person</label>
+                            <input type="text" class="form-control" id="add_org_contact" name="contact_person" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_org_email">Email</label>
+                            <input type="email" class="form-control" id="add_org_email" name="cp_email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_org_phone">Phone</label>
+                            <input type="text" class="form-control" id="add_org_phone" name="cp_phone" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_org_address">Address</label>
+                            <input type="text" class="form-control" id="add_org_address" name="address" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_org_website">Website</label>
+                            <input type="url" class="form-control" id="add_org_website" name="website" placeholder="https://example.org">
+                        </div>
+                    `;
+                    break;
+
+                case 'donations':
+                    formHTML += `
+                        <div class="form-group">
+                            <label for="add_don_name">Donor Name</label>
+                            <input type="text" class="form-control" id="add_don_name" name="donar_name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_don_email">Donor Email</label>
+                            <input type="email" class="form-control" id="add_don_email" name="donar_email">
+                        </div>
+                        <div class="form-group">
+                            <label for="add_don_phone">Donor Phone</label>
+                            <input type="text" class="form-control" id="add_don_phone" name="donar_phone">
+                        </div>
+                        <div class="form-group">
+                            <label for="add_don_org">Donor Organization</label>
+                            <input type="text" class="form-control" id="add_don_org" name="donar_organization_name" placeholder="Optional">
+                        </div>
+                        <div class="form-group">
+                            <label for="add_don_type">Donation Type</label>
+                            <select class="form-control" id="add_don_type" name="donation_type" required>
+                                <option value="Money">Money ($)</option>
+                                <option value="Food">Food</option>
+                                <option value="Medical Supplies">Medical Supplies</option>
+                                <option value="Clothing">Clothing</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_don_amount">Amount / Quantity</label>
+                            <input type="number" step="0.01" class="form-control" id="add_don_amount" name="donation_amount" value="0" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="add_don_req_id">Target Request ID (Optional)</label>
+                            <input type="number" class="form-control" id="add_don_req_id" name="request_id" placeholder="Optional">
+                        </div>
+                        <div class="form-group">
+                            <label for="add_don_status">Status</label>
+                            <select class="form-control" id="add_don_status" name="status" required>
+                                <option value="Sent">Sent</option>
+                                <option value="Received" selected>Received</option>
+                                <option value="Distributed">Distributed</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_don_desc">Description / Notes</label>
+                            <textarea class="form-control" id="add_don_desc" name="description" rows="2"></textarea>
+                        </div>
+                    `;
+                    break;
+
+                case 'volunteers':
+                    formHTML += `
+                        <div class="form-group">
+                            <label for="add_vol_user">User Account</label>
+                            <select class="form-control" id="add_vol_user" name="user_id" required>
+                                <option value="">Select User</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_vol_org">Affiliated Organization</label>
+                            <select class="form-control" id="add_vol_org" name="organization_id">
+                                <option value="">Independent / None</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_vol_skills">Skills (Comma-separated)</label>
+                            <input type="text" class="form-control" id="add_vol_skills" name="skills" placeholder="e.g. First Aid, Search & Rescue, Logistics" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_vol_avail">Availability</label>
+                            <select class="form-control" id="add_vol_avail" name="availability" required>
+                                <option value="Full-time">Full-time</option>
+                                <option value="Part-time">Part-time</option>
+                                <option value="Weekends only">Weekends only</option>
+                                <option value="On-call" selected>On-call</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_vol_area">Operational Area</label>
+                            <input type="text" class="form-control" id="add_vol_area" name="vol_area" placeholder="e.g. Sector 7, North Zone" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_vol_status">Status</label>
+                            <select class="form-control" id="add_vol_status" name="status" required>
+                                <option value="Active" selected>Active</option>
+                                <option value="Inactive">Inactive</option>
+                                <option value="Currently on mission">Currently on mission</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_vol_emg_name">Emergency Contact Name</label>
+                            <input type="text" class="form-control" id="add_vol_emg_name" name="emg_name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_vol_emg_num">Emergency Contact Number</label>
+                            <input type="text" class="form-control" id="add_vol_emg_num" name="emg_number" required>
+                        </div>
+                    `;
+                    break;
+
+                case 'vehicles':
+                    formHTML += `
+                        <div class="form-group">
+                            <label for="add_veh_type">Vehicle Type</label>
+                            <select class="form-control" id="add_veh_type" name="vehicle_type" required>
+                                <option value="ambulance">Ambulance</option>
+                                <option value="truck">Truck</option>
+                                <option value="boat">Boat</option>
+                                <option value="helicopter">Helicopter</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_veh_reg">Registration Number</label>
+                            <input type="text" class="form-control" id="add_veh_reg" name="registration_number" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_veh_cap">Capacity (persons / tons)</label>
+                            <input type="number" class="form-control" id="add_veh_cap" name="capacity" min="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_veh_loc">Current Location</label>
+                            <input type="text" class="form-control" id="add_veh_loc" name="current_location">
+                        </div>
+                        <div class="form-group">
+                            <label for="add_veh_status">Status</label>
+                            <select class="form-control" id="add_veh_status" name="veh_status" required>
+                                <option value="available" selected>Available</option>
+                                <option value="in-use">In Use</option>
+                                <option value="maintenance">Maintenance</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add_veh_driver">Driver Name</label>
+                            <input type="text" class="form-control" id="add_veh_driver" name="driver_name">
+                        </div>
+                        <div class="form-group">
+                            <label for="add_veh_contact">Driver Contact Number</label>
+                            <input type="text" class="form-control" id="add_veh_contact" name="driver_contact">
+                        </div>
+                    `;
+                    break;
+
                 default:
-                    formHTML += '<p>Add form not implemented for this entity type yet.</p>';
+                    formHTML += '<p>Add form not implemented for this entity type.</p>';
             }
             
             formHTML += '</form>';
             modalBody.innerHTML = formHTML;
             
-            // If it's a resources form, populate resource types
+            // Populate dynamic dropdowns
             if (entityType === 'resources') {
-                const resourceSelect = document.getElementById('resource_id');
+                const resourceSelect = document.getElementById('add_res_type');
                 fetch('/resource-types')
                     .then(response => response.json())
                     .then(types => {
@@ -2269,6 +2703,84 @@
                         });
                     })
                     .catch(error => console.error('Error loading resource types:', error));
+            } else if (entityType === 'requests') {
+                const reqResourceSelect = document.getElementById('add_req_res_type');
+                fetch('/resource-types')
+                    .then(response => response.json())
+                    .then(types => {
+                        types.forEach(type => {
+                            const option = document.createElement('option');
+                            option.value = type.resource_id;
+                            option.textContent = type.resource_name;
+                            reqResourceSelect.appendChild(option);
+                        });
+                    })
+                    .catch(error => console.error('Error loading resource types for request:', error));
+            } else if (entityType === 'reliefcenters') {
+                const shelterSelect = document.getElementById('add_center_shelter');
+                fetch('/dashboard/shelters')
+                    .then(res => res.json())
+                    .then(shelters => {
+                        shelters.forEach(s => {
+                            const opt = document.createElement('option');
+                            opt.value = s.shelter_id;
+                            opt.textContent = `${s.name} (${s.address || 'Shelter'})`;
+                            shelterSelect.appendChild(opt);
+                        });
+                    })
+                    .catch(() => {});
+
+                const hospitalSelect = document.getElementById('add_center_hospital');
+                fetch('/dashboard/hospitals')
+                    .then(res => res.json())
+                    .then(hospitals => {
+                        hospitals.forEach(h => {
+                            const opt = document.createElement('option');
+                            opt.value = h.hospital_id;
+                            opt.textContent = `${h.name} (${h.location || 'Hospital'})`;
+                            hospitalSelect.appendChild(opt);
+                        });
+                    })
+                    .catch(() => {});
+
+                const resSelect = document.getElementById('add_center_resource');
+                fetch('/dashboard/resources')
+                    .then(res => res.json())
+                    .then(resources => {
+                        resources.forEach(r => {
+                            const opt = document.createElement('option');
+                            opt.value = r.id;
+                            opt.textContent = `${r.resource_name || 'Item'} (${r.quantity} ${r.unit})`;
+                            resSelect.appendChild(opt);
+                        });
+                    })
+                    .catch(() => {});
+            } else if (entityType === 'volunteers') {
+                const userSelect = document.getElementById('add_vol_user');
+                fetch('/dashboard/users')
+                    .then(res => res.json())
+                    .then(users => {
+                        users.forEach(u => {
+                            const opt = document.createElement('option');
+                            opt.value = u.user_id;
+                            opt.textContent = `${u.fname} (${u.email})`;
+                            userSelect.appendChild(opt);
+                        });
+                    })
+                    .catch(() => {});
+
+                const orgSelect = document.getElementById('add_vol_org');
+                fetch('/dashboard/organizations')
+                    .then(res => res.json())
+                    .then(orgs => {
+                        orgs.forEach(o => {
+                            const opt = document.createElement('option');
+                            opt.value = o.organization_id;
+                            opt.textContent = o.organization_name;
+                            orgSelect.appendChild(opt);
+                        });
+                    })
+                    .catch(() => {});
             }
             
             // Show save button
@@ -2308,36 +2820,20 @@
             })
             .then(response => {
                 if (!response.ok) {
-                    throw new Error('Network response was not ok');
+                    return response.json().then(err => { throw new Error(err.error || 'Network response was not ok'); });
                 }
                 return response.json();
             })
             .then(data => {
-                // Close modal
                 document.getElementById('modal').style.display = 'none';
-                
-                // Show success notification
                 showNotification(`${entityType.slice(0, -1)} added successfully`, 'success');
-                
-                // Reload data
-                switch(entityType) {
-                    case 'users': loadUsers(); break;
-                    case 'resources': loadResources(); break;
-                    case 'requests': loadRequests(); break;
-                    case 'donations': loadDonations(); break;
-                    case 'volunteers': loadVolunteers(); break;
-                    case 'vehicles': loadVehicles(); break;
-                    case 'organizations': loadOrganizations(); break;
-                    case 'hospitals': loadHospitals(); break;
-                    case 'shelters': loadShelters(); break;
-                }
+                reloadEntity(entityType);
             })
             .catch(error => {
                 console.error(`Error adding ${entityType}:`, error);
-                showNotification(`Error adding ${entityType.slice(0, -1)}`, 'error');
+                showNotification(`Error adding ${entityType.slice(0, -1)}: ${error.message}`, 'error');
             });
         }
-
         // Format date function
         function formatDate(dateString) {
             if (!dateString) return 'N/A';

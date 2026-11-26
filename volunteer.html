@@ -915,8 +915,8 @@
         document.getElementById('roleSelectorPage').style.display = 'block';
     }
     
-    // Database connection URL - FIXED: removed trailing slash
-    const DB_URL = 'http://localhost:3000';
+    // API base path - Relative URL for environment and port portability
+    const API_BASE = '';
 
     // Organization form submission - FIXED: Field names properly matched to server expectations
     function handleOrganizationSubmit(e) {
@@ -953,7 +953,7 @@
         submitButton.disabled = true;
         submitButton.textContent = 'Submitting...';
         
-        fetch(`${DB_URL}/organizations`, {
+        fetch(`${API_BASE}/organizations`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -1014,7 +1014,7 @@
         submitButton.disabled = true;
         submitButton.textContent = 'Submitting...';
         
-        fetch(`${DB_URL}/donations`, {
+        fetch(`${API_BASE}/donations`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -1061,7 +1061,7 @@
         submitButton.textContent = 'Checking...';
         
         // First check if user exists in the users table
-        fetch(`${DB_URL}/users/check?email=${encodeURIComponent(email)}`)
+        fetch(`${API_BASE}/users/check?email=${encodeURIComponent(email)}`)
             .then(response => {
                 if (!response.ok) {
                     throw new Error('Error checking user status');
@@ -1104,7 +1104,7 @@
                 
                 submitButton.textContent = 'Submitting...';
                 
-                fetch(`${DB_URL}/volunteers`, {
+                fetch(`${API_BASE}/volunteers`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -1157,7 +1157,7 @@
     submitButton.textContent = 'Checking...';
     
     // First check if user exists in the users table
-    fetch(`${DB_URL}/users/check?email=${encodeURIComponent(email)}`)
+    fetch(`${API_BASE}/users/check?email=${encodeURIComponent(email)}`)
         .then(response => {
             if (!response.ok) {
                 throw new Error('Error checking user status');
@@ -1208,7 +1208,7 @@
             console.log('Sending vehicle data:', formData);
             submitButton.textContent = 'Submitting...';
             
-            fetch(`${DB_URL}/vehicles`, {
+            fetch(`${API_BASE}/vehicles`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -1270,7 +1270,7 @@
         document.getElementById('noVehicles').style.display = 'none';
         
         // Check if user exists first
-        fetch(`${DB_URL}/users/check?email=${encodeURIComponent(email)}`)
+        fetch(`${API_BASE}/users/check?email=${encodeURIComponent(email)}`)
             .then(response => {
                 if (!response.ok) {
                     throw new Error('Error checking user status');
@@ -1295,7 +1295,7 @@
                 const userId = userData.user_id;
                 
                 // Fetch volunteer data for this user
-                fetch(`${DB_URL}/volunteers/user/${userId}`)
+                fetch(`${API_BASE}/volunteers/user/${userId}`)
                     .then(response => {
                         if (!response.ok) {
                             throw new Error('Failed to fetch volunteer data');
@@ -1337,7 +1337,7 @@
                     });
                 
                 // Fetch vehicle data for this user
-                fetch(`${DB_URL}/vehicles/user/${userId}`)
+                fetch(`${API_BASE}/vehicles/user/${userId}`)
                     .then(response => {
                         if (!response.ok) {
                             throw new Error('Failed to fetch vehicle data');
@@ -1403,7 +1403,7 @@
     // Delete volunteer record
     function deleteVolunteer(id) {
         if (confirm('Are you sure you want to delete this volunteer record?')) {
-            fetch(`${DB_URL}/volunteers/${id}`, {
+            fetch(`${API_BASE}/volunteers/${id}`, {
                 method: 'DELETE'
             })
             .then(response => {
@@ -1442,7 +1442,7 @@
         submitButton.disabled = true;
         submitButton.textContent = 'Updating...';
         
-        fetch(`${DB_URL}/volunteers/${id}`, {
+        fetch(`${API_BASE}/volunteers/${id}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
@@ -1481,7 +1481,7 @@
     // Delete vehicle record
     function deleteVehicle(id) {
         if (confirm('Are you sure you want to delete this vehicle record?')) {
-            fetch(`${DB_URL}/vehicles/${id}`, {
+            fetch(`${API_BASE}/vehicles/${id}`, {
                 method: 'DELETE'
             })
             .then(response => {
@@ -1519,7 +1519,7 @@
         submitButton.disabled = true;
         submitButton.textContent = 'Updating...';
         
-        fetch(`${DB_URL}/vehicles/${id}`, {
+        fetch(`${API_BASE}/vehicles/${id}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'

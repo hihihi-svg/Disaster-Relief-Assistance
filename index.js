@@ -1,45 +1,98 @@
-const express = require('express');
 const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
+const express = require('express');
 const bcrypt = require('bcrypt');
 const session = require('express-session');
-const mysql = require('mysql2');
+const db = require('./db');
 const app = express();
-const port = 3000;
-
-// Create database connection pool
-const pool = mysql.createPool({
-    host: 'localhost',
-    user: 'root',        
-    password: 'Shreesha@oracle26',        
-    database: 'disaster_assistace',  
-    waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0
-});
-
-const db = pool.promise();
+const port = process.env.PORT || 3000;
 
 // Middleware
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Session secret validation
+const sessionSecret = process.env.SESSION_SECRET;
+const isPlaceholderSecret = !sessionSecret || 
+    sessionSecret === 'replace_with_a_long_random_secret' || 
+    sessionSecret === 'your_secret_key';
+
+if (process.env.NODE_ENV === 'production' && isPlaceholderSecret) {
+    console.error('FATAL: A strong, unique SESSION_SECRET environment variable is required in production.');
+    process.exit(1);
+}
+
+if (isPlaceholderSecret) {
+    console.warn('WARNING: Running with default development session secret. Configure SESSION_SECRET in .env for security.');
+}
+
+// Session configuration with security hardening
+// NOTE: MemoryStore is utilized for development/testing.
+// In production, configure a persistent, distributed store (e.g. express-mysql-session or connect-redis)
+// to prevent memory leaks and maintain session state across restarts/clusters.
 app.use(session({
-    secret: 'your_secret_key',  
+    name: 'reliefx_session_id', // Obscure framework cookie signature (replaces connect.sid)
+    secret: sessionSecret || 'reliefx_development_secret_key_change_in_production_987654321',  
     resave: false,
-    saveUninitialized: true,
+    saveUninitialized: false, // Prevent persisting empty unauthenticated sessions
     cookie: { 
-        secure: false, 
-        maxAge: 24 * 60 * 60 * 1000 
+        httpOnly: true, // Prevent cross-site scripting (XSS) cookie theft
+        sameSite: 'lax', // CSRF defense while permitting standard top-level navigation
+        secure: process.env.NODE_ENV === 'production', // Enforce HTTPS-only transmission in production
+        maxAge: 24 * 60 * 60 * 1000 // 24-hour expiration
     }
 }));
 
+// =============================================================================
+// AUTHENTICATION & ROLE-BASED ACCESS CONTROL (RBAC) MIDDLEWARE
+// Supported Roles: 'Admin', 'Volunteer', 'Victim', 'Organization'
+// =============================================================================
+
 const isAuthenticated = (req, res, next) => {
-    if (req.session.user) {
-        next();
-    } else {
-        res.redirect('/login');
+    if (req.session && req.session.user && req.session.user.user_id) {
+        return next();
     }
+    if (req.xhr || req.headers['content-type']?.includes('application/json') || req.path.startsWith('/dashboard/')) {
+        return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+    }
+    res.redirect('/login');
+};
+
+const isAdmin = (req, res, next) => {
+    if (!req.session || !req.session.user || !req.session.user.user_id) {
+        if (req.xhr || req.headers['content-type']?.includes('application/json') || req.path.startsWith('/dashboard/')) {
+            return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+        }
+        return res.redirect('/login');
+    }
+    if (req.session.user.role === 'Admin') {
+        return next();
+    }
+    if (req.xhr || req.headers['content-type']?.includes('application/json') || req.path.startsWith('/dashboard/')) {
+        return res.status(403).json({ error: 'Forbidden: Administrator privileges required' });
+    }
+    res.status(403).send('Forbidden: Administrator privileges required.');
+};
+
+const isVolunteer = (req, res, next) => {
+    if (!req.session || !req.session.user || !req.session.user.user_id) {
+        return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+    }
+    if (req.session.user.role === 'Volunteer' || req.session.user.role === 'Admin') {
+        return next();
+    }
+    res.status(403).json({ error: 'Forbidden: Volunteer privileges required' });
+};
+
+const isVictim = (req, res, next) => {
+    if (!req.session || !req.session.user || !req.session.user.user_id) {
+        return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+    }
+    if (req.session.user.role === 'Victim' || req.session.user.role === 'Admin') {
+        return next();
+    }
+    res.status(403).json({ error: 'Forbidden: Victim privileges required' });
 };
 
 // Routes for HTML files
@@ -50,8 +103,11 @@ app.get('/requesthelp', (req, res) => res.sendFile(path.join(__dirname, 'request
 app.get('/checkstatus', (req, res) => res.sendFile(path.join(__dirname, 'checkstatus.html')));
 app.get('/volunteer', (req, res) => res.sendFile(path.join(__dirname, 'volunteer.html')));
 app.get('/about', (req, res) => res.sendFile(path.join(__dirname, 'about.html')));
-app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'dashboard.html')));
 app.get('/reliefcenters', (req, res) => res.sendFile(path.join(__dirname, 'reliefcenters.html')));
+
+// Dashboard administrative access guard (protects HTML page and all /dashboard/* endpoints)
+app.use('/dashboard', isAdmin);
+app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'dashboard.html')));
 
 // Test DB connection
 app.get('/test-db', async (req, res) => {
@@ -74,7 +130,7 @@ app.post('/login', async (req, res) => {
 
     try {
         const [results] = await db.query(
-            'SELECT * FROM users WHERE email = ? OR username = ?',
+            'SELECT user_id, fname, email, username, password, role FROM users WHERE email = ? OR username = ?',
             [usernameOrEmail, usernameOrEmail]
         );
 
@@ -83,21 +139,67 @@ app.post('/login', async (req, res) => {
         }
 
         const user = results[0];
-        const isMatch = await bcrypt.compare(password, user.password);
+        let isMatch = false;
+
+        // Detect if stored password is a bcrypt hash ($2a$, $2b$, $2y$)
+        const isBcryptHash = user.password && /^\$2[aby]\$\d{2}\$/.test(user.password);
+
+        if (isBcryptHash) {
+            isMatch = await bcrypt.compare(password, user.password);
+        } else {
+            // Transitional verification for legacy accounts: verify plaintext and auto-upgrade to bcrypt
+            if (password === user.password) {
+                isMatch = true;
+                try {
+                    const upgradedHash = await bcrypt.hash(password, 10);
+                    await db.query('UPDATE users SET password = ? WHERE user_id = ?', [upgradedHash, user.user_id]);
+                } catch (upgradeErr) {
+                    console.error('Password hash upgrade failed:', upgradeErr.message);
+                }
+            }
+        }
 
         if (!isMatch) {
             return res.status(401).send('Invalid username/email or password');
         }
 
-        // Set user session (using user_id)
-        req.session.user = {
-            user_id: user.user_id,
-            name: user.fname,
-            email: user.email,
-            username: user.username
-        };
+        // Regenerate session ID to mitigate session fixation attacks
+        req.session.regenerate((err) => {
+            if (err) {
+                console.error('Session regeneration error:', err);
+                return res.status(500).send('Internal server error');
+            }
 
-        res.redirect('/');
+            // Set user session with role
+            req.session.user = {
+                user_id: user.user_id,
+                name: user.fname,
+                email: user.email,
+                username: user.username,
+                role: user.role || 'Victim'
+            };
+
+            req.session.save((saveErr) => {
+                if (saveErr) {
+                    console.error('Session save error:', saveErr);
+                    return res.status(500).send('Internal server error');
+                }
+
+                if (req.headers['content-type']?.includes('application/json') || req.xhr) {
+                    return res.status(200).json({ 
+                        message: 'Login successful',
+                        user: {
+                            user_id: user.user_id,
+                            name: user.fname,
+                            email: user.email,
+                            username: user.username,
+                            role: user.role || 'Victim'
+                        }
+                    });
+                }
+                res.redirect('/');
+            });
+        });
     } catch (err) {
         console.error('Login error:', err);
         res.status(500).send('Internal server error');
@@ -106,27 +208,36 @@ app.post('/login', async (req, res) => {
 
 // Signup endpoint
 app.post('/signup', async (req, res) => {
-    const { fullName, signupEmail, signupPassword } = req.body;
+    const { fullName, signupEmail, signupPassword, role } = req.body;
 
     if (!fullName || !signupEmail || !signupPassword) {
         return res.status(400).send('All fields are required.');
     }
 
+    // Security: Prohibit self-assignment of Admin privileges during public signup
+    if (role && role.toLowerCase() === 'admin') {
+        return res.status(403).send('Self-assignment of Admin role is prohibited.');
+    }
+
+    // Role validation: support Victim, Volunteer, Organization; default to Victim
+    const validRoles = ['Victim', 'Volunteer', 'Organization'];
+    const assignedRole = (role && validRoles.includes(role)) ? role : 'Victim';
+
     try {
-        const [rows] = await db.query('SELECT * FROM users WHERE email = ?', [signupEmail]);
+        const [rows] = await db.query('SELECT user_id FROM users WHERE email = ?', [signupEmail]);
 
         if (rows.length > 0) {
             return res.status(409).send('User already exists with this email.');
         }
 
         const username = signupEmail.split('@')[0];
-        const [usernameCheck] = await db.query('SELECT * FROM users WHERE username = ?', [username]);
+        const [usernameCheck] = await db.query('SELECT user_id FROM users WHERE username = ?', [username]);
         const finalUsername = usernameCheck.length > 0 ? `${username}${Math.floor(Math.random() * 1000)}` : username;
         const hashedPassword = await bcrypt.hash(signupPassword, 10);
 
         await db.query(
-            'INSERT INTO users (fname, email, username, password) VALUES (?, ?, ?, ?)',
-            [fullName, signupEmail, finalUsername, hashedPassword]
+            'INSERT INTO users (fname, email, username, password, role) VALUES (?, ?, ?, ?, ?)',
+            [fullName, signupEmail, finalUsername, hashedPassword, assignedRole]
         );
 
         res.status(201).send('User registered successfully.');
@@ -140,25 +251,37 @@ app.post('/signup', async (req, res) => {
 app.post('/submit-request', async (req, res) => {
     const { email, victimName, resourceId, quantity, priority, location, notes } = req.body;
 
-    if (!email || !victimName || !resourceId || !quantity || !priority) {
+    if (!victimName || !resourceId || !quantity || !priority) {
         return res.status(400).json({ error: 'All required fields must be filled' });
     }
 
     try {
-        const [userRows] = await db.query('SELECT user_id FROM users WHERE email = ?', [email]);
+        let userId = null;
 
-        if (userRows.length === 0) {
-            return res.status(404).json({ error: 'Email not found in our database' });
+        // Priority 1: Check authenticated session
+        if (req.session && req.session.user && req.session.user.user_id) {
+            userId = req.session.user.user_id;
+        } else if (email) {
+            // Priority 2: Lookup user by provided email
+            const [userRows] = await db.query('SELECT user_id FROM users WHERE email = ?', [email]);
+            if (userRows.length > 0) {
+                userId = userRows[0].user_id;
+            }
         }
 
-        const userId = userRows[0].user_id;
+        if (!userId) {
+            return res.status(400).json({ error: 'User identification required. Please log in or provide a registered email.' });
+        }
 
-        await db.query(
+        const [result] = await db.query(
             'INSERT INTO requests (user_id, victim_name, resource_id, quantity, priority, location, additional_notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [userId, victimName, resourceId, quantity, priority.toUpperCase(), location, notes]
+            [userId, victimName, resourceId, quantity, priority.toUpperCase(), location || '', notes || '']
         );
 
-        res.status(201).json({ message: 'Request submitted successfully' });
+        res.status(201).json({ 
+            message: 'Request submitted successfully',
+            requestId: result.insertId
+        });
     } catch (error) {
         console.error('Error submitting request:', error);
         res.status(500).json({ error: 'Internal server error' });
@@ -179,7 +302,7 @@ app.get('/get-requests', async (req, res) => {
                    r.location, r.additional_notes, r.requested_date, r.status, rt.resource_id
             FROM requests r
             JOIN users u ON r.user_id = u.user_id
-            JOIN resourcetype rt ON r.resource_id = rt.resource_id
+            JOIN resource_types rt ON r.resource_id = rt.resource_id
             WHERE u.email = ?
             ORDER BY r.requested_date DESC
         `, [email]);
@@ -201,7 +324,7 @@ app.get('/get-request/:id', async (req, res) => {
                    r.location, r.additional_notes, r.requested_date, r.status, u.email, rt.resource_id
             FROM requests r
             JOIN users u ON r.user_id = u.user_id
-            JOIN resourcetype rt ON r.resource_id = rt.resource_id
+            JOIN resource_types rt ON r.resource_id = rt.resource_id
             WHERE r.request_id = ?
         `, [requestId]);
 
@@ -216,33 +339,41 @@ app.get('/get-request/:id', async (req, res) => {
     }
 });
 
-// Update request
-app.put('/update-request/:id', async (req, res) => {
+// Update request (BOLA Protected: requires authenticated session and ownership/admin authorization)
+app.put('/update-request/:id', isAuthenticated, async (req, res) => {
     const requestId = req.params.id;
-    const { email, victimName, resourceId, quantity, priority, location, notes } = req.body;
+    const { victimName, resourceId, quantity, priority, location, notes } = req.body;
 
-    if (!email || !victimName || !resourceId || !quantity || !priority) {
+    if (!victimName || !resourceId || !quantity || !priority) {
         return res.status(400).json({ error: 'All required fields must be filled' });
     }
 
     try {
-        const [userRows] = await db.query(`
-            SELECT u.user_id 
-            FROM users u
-            JOIN requests r ON u.user_id = r.user_id
-            WHERE u.email = ? AND r.request_id = ?
-        `, [email, requestId]);
+        // 1. Fetch target request and verify existence
+        const [requestRows] = await db.query('SELECT * FROM requests WHERE request_id = ?', [requestId]);
 
-        if (userRows.length === 0) {
-            return res.status(403).json({ error: 'Not authorized to edit this request' });
+        if (requestRows.length === 0) {
+            return res.status(404).json({ error: 'Request not found' });
         }
 
+        const targetRequest = requestRows[0];
+        const sessionUser = req.session.user;
+
+        // 2. Strict authorization: only request owner or Admin can modify
+        const isOwner = sessionUser.user_id === targetRequest.user_id;
+        const isAdminUser = sessionUser.role === 'Admin';
+
+        if (!isOwner && !isAdminUser) {
+            return res.status(403).json({ error: 'Forbidden: You do not have permission to edit this request' });
+        }
+
+        // 3. Parameterized execution
         await db.query(`
             UPDATE requests 
             SET victim_name = ?, resource_id = ?, quantity = ?, priority = ?, 
                 location = ?, additional_notes = ? 
             WHERE request_id = ?
-        `, [victimName, resourceId, quantity, priority.toUpperCase(), location, notes, requestId]);
+        `, [victimName, resourceId, quantity, priority.toUpperCase(), location || '', notes || '', requestId]);
 
         res.json({ message: 'Request updated successfully' });
     } catch (error) {
@@ -251,27 +382,30 @@ app.put('/update-request/:id', async (req, res) => {
     }
 });
 
-// Delete request
-app.delete('/delete-request/:id', async (req, res) => {
+// Delete request (BOLA Protected: requires authenticated session and ownership/admin authorization)
+app.delete('/delete-request/:id', isAuthenticated, async (req, res) => {
     const requestId = req.params.id;
-    const email = req.query.email;
-
-    if (!email) {
-        return res.status(400).json({ error: 'Email is required' });
-    }
 
     try {
-        const [userRows] = await db.query(`
-            SELECT u.user_id 
-            FROM users u
-            JOIN requests r ON u.user_id = r.user_id
-            WHERE u.email = ? AND r.request_id = ?
-        `, [email, requestId]);
+        // 1. Fetch target request and verify existence
+        const [requestRows] = await db.query('SELECT * FROM requests WHERE request_id = ?', [requestId]);
 
-        if (userRows.length === 0) {
-            return res.status(403).json({ error: 'Not authorized to delete this request' });
+        if (requestRows.length === 0) {
+            return res.status(404).json({ error: 'Request not found' });
         }
 
+        const targetRequest = requestRows[0];
+        const sessionUser = req.session.user;
+
+        // 2. Strict authorization: only request owner or Admin can delete
+        const isOwner = sessionUser.user_id === targetRequest.user_id;
+        const isAdminUser = sessionUser.role === 'Admin';
+
+        if (!isOwner && !isAdminUser) {
+            return res.status(403).json({ error: 'Forbidden: You do not have permission to delete this request' });
+        }
+
+        // 3. Parameterized deletion
         await db.query('DELETE FROM requests WHERE request_id = ?', [requestId]);
         res.json({ message: 'Request deleted successfully' });
     } catch (error) {
@@ -302,16 +436,29 @@ app.post('/reset-password', async (req, res) => {
     }
 });
 
-// Logout route
-app.get('/logout', (req, res) => {
-    req.session.destroy((err) => {
-        if (err) {
-            console.error('Error destroying session:', err);
-            return res.status(500).send('Error logging out');
-        }
+// Logout endpoints (GET and POST) with full session destruction & cookie purging
+const handleLogout = (req, res) => {
+    if (req.session) {
+        req.session.destroy((err) => {
+            if (err) {
+                console.error('Error destroying session:', err);
+                return res.status(500).send('Error logging out');
+            }
+            res.clearCookie('reliefx_session_id', { path: '/' });
+            res.clearCookie('connect.sid', { path: '/' });
+
+            if (req.headers['content-type']?.includes('application/json') || req.xhr) {
+                return res.status(200).json({ message: 'Logged out successfully' });
+            }
+            res.redirect('/login');
+        });
+    } else {
         res.redirect('/login');
-    });
-});
+    }
+};
+
+app.get('/logout', handleLogout);
+app.post('/logout', handleLogout);
 
 //volunteer.html
 
@@ -454,14 +601,32 @@ app.post('/volunteers', async (req, res) => {
             return res.status(404).json({ error: 'User not found' });
         }
 
+        // Insert into normalized volunteers table
         const [result] = await db.query(
-            'INSERT INTO volunteer (user_id, vol_org, skills, availability, vol_area, status, emg_name, emg_number) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [user_id, vol_org, skills, availability, vol_area, status, emg_name, emg_number]
+            'INSERT INTO volunteers (user_id, vol_org, availability, vol_area, status, emg_name, emg_number) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [user_id, vol_org || null, availability, vol_area || null, status, emg_name, emg_number]
         );
+        const volunteerId = result.insertId;
+
+        // Process and link skills in normalized 1NF junction table (volunteer_skills)
+        let skillList = [];
+        if (Array.isArray(skills)) {
+            skillList = skills;
+        } else if (typeof skills === 'string') {
+            skillList = skills.split(',').map(s => s.trim()).filter(Boolean);
+        }
+
+        for (const skillName of skillList) {
+            await db.query('INSERT IGNORE INTO skills (skill_name) VALUES (?)', [skillName]);
+            const [skillRow] = await db.query('SELECT skill_id FROM skills WHERE skill_name = ?', [skillName]);
+            if (skillRow.length > 0) {
+                await db.query('INSERT IGNORE INTO volunteer_skills (volunteer_id, skill_id) VALUES (?, ?)', [volunteerId, skillRow[0].skill_id]);
+            }
+        }
 
         res.status(201).json({ 
             message: 'Volunteer registered successfully',
-            volunteer_id: result.insertId
+            volunteer_id: volunteerId
         });
     } catch (error) {
         console.error('Error registering volunteer:', error);
@@ -469,15 +634,19 @@ app.post('/volunteers', async (req, res) => {
     }
 });
 
-// Get volunteers by user ID
+// Get volunteers by user ID (reconstructs skills CSV via GROUP_CONCAT for frontend contract)
 app.get('/volunteers/user/:userId', async (req, res) => {
     const userId = req.params.userId;
 
     try {
         const [results] = await db.query(`
-            SELECT v.*
-            FROM volunteer v
+            SELECT v.volunteer_id, v.user_id, v.vol_org, v.availability, v.vol_area, v.status, v.emg_name, v.emg_number,
+                   COALESCE(GROUP_CONCAT(s.skill_name SEPARATOR ', '), '') AS skills
+            FROM volunteers v
+            LEFT JOIN volunteer_skills vs ON v.volunteer_id = vs.volunteer_id
+            LEFT JOIN skills s ON vs.skill_id = s.skill_id
             WHERE v.user_id = ?
+            GROUP BY v.volunteer_id
         `, [userId]);
 
         res.json(results);
@@ -498,7 +667,7 @@ app.put('/volunteers/:id', async (req, res) => {
 
     try {
         await db.query(
-            'UPDATE volunteer SET availability = ?, status = ? WHERE volunteer_id = ?',
+            'UPDATE volunteers SET availability = ?, status = ? WHERE volunteer_id = ?',
             [availability, status, volunteerId]
         );
 
@@ -509,12 +678,12 @@ app.put('/volunteers/:id', async (req, res) => {
     }
 });
 
-// Delete volunteer
+// Delete volunteer (cascades to volunteer_skills via FK)
 app.delete('/volunteers/:id', async (req, res) => {
     const volunteerId = req.params.id;
 
     try {
-        await db.query('DELETE FROM volunteer WHERE volunteer_id = ?', [volunteerId]);
+        await db.query('DELETE FROM volunteers WHERE volunteer_id = ?', [volunteerId]);
         res.json({ message: 'Volunteer record deleted successfully' });
     } catch (error) {
         console.error('Error deleting volunteer:', error);
@@ -683,12 +852,19 @@ app.delete('/vehicles/:id', async (req, res) => {
     }
 });
 
-module.exports = app;
-
 // Check if user is authenticated
 app.get('/check-auth', (req, res) => {
-    if (req.session.user) {
-        return res.json({ loggedIn: true });
+    if (req.session && req.session.user) {
+        return res.json({ 
+            loggedIn: true,
+            user: {
+                user_id: req.session.user.user_id,
+                name: req.session.user.name,
+                email: req.session.user.email,
+                username: req.session.user.username,
+                role: req.session.user.role
+            }
+        });
     }
     return res.json({ loggedIn: false });
 });
@@ -708,7 +884,7 @@ app.get('/hospitals', async (req, res) => {
     try {
         const [results] = await db.query(`
             SELECT name, capacity, current_occupancy, contact_person, phone, location
-            FROM Hospitals
+            FROM hospitals
         `);
         res.json(results);
     } catch (error) {
@@ -722,7 +898,7 @@ app.get('/shelters', async (req, res) => {
     try {
         const [results] = await db.query(`
             SELECT name, capacity, current_occupancy, contact_person, phone, address
-            FROM Shelters
+            FROM shelters
         `);
         res.json(results);
     } catch (error) {
@@ -736,8 +912,8 @@ app.get('/resources', async (req, res) => {
     try {
         const [results] = await db.query(`
             SELECT r.id, rt.resource_name, r.quantity, r.unit, r.expiry_date, r.location
-            FROM Resources r
-            JOIN resourcetype rt ON r.resource_id = rt.resource_id
+            FROM resources r
+            JOIN resource_types rt ON r.resource_id = rt.resource_id
         `);
         res.json(results);
     } catch (error) {
@@ -752,7 +928,7 @@ app.post('/hospitals', async (req, res) => {
 
     try {
         await db.query(
-            'INSERT INTO Hospitals (name, capacity, current_occupancy, contact_person, phone, email, location) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO hospitals (name, capacity, current_occupancy, contact_person, phone, email, location) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [name, capacity, current_occupancy, contact_person, phone, email, location]
         );
         res.redirect('/reliefcenters?success=true');
@@ -777,7 +953,7 @@ app.post('/shelters', async (req, res) => {
 
     try {
         await db.query(
-            'INSERT INTO Shelters (name, capacity, current_occupancy, contact_person, phone, email, address) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO shelters (name, capacity, current_occupancy, contact_person, phone, email, address) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [name, capacity, current_occupancy, contact_person, phone, email, address]
         );
         res.redirect('/reliefcenters?success=true');
@@ -793,7 +969,7 @@ app.post('/resources', async (req, res) => {
 
     try {
         await db.query(
-            'INSERT INTO Resources (resource_id, quantity, unit, expiry_date, location) VALUES (?, ?, ?, ?, ?)',
+            'INSERT INTO resources (resource_id, quantity, unit, expiry_date, location) VALUES (?, ?, ?, ?, ?)',
             [resource_id, quantity, unit, expiry_date, location]
         );
         res.redirect('/reliefcenters?success=true');
@@ -809,27 +985,55 @@ app.get('/dashboard/stats', async (req, res) => {
         // Get total users count
         const [usersCount] = await db.query('SELECT COUNT(*) as count FROM users');
         
-        // Get total resources count
-        const [resourcesCount] = await db.query('SELECT COUNT(*) as count FROM resources');
+        // Get total requests count
+        const [allRequestsCount] = await db.query('SELECT COUNT(*) as count FROM requests');
         
         // Get pending requests count
         const [requestsCount] = await db.query('SELECT COUNT(*) as count FROM requests WHERE status = "Pending"');
         
+        // Get resource catalog types count
+        const [resourceTypesCount] = await db.query('SELECT COUNT(*) as count FROM resource_types');
+        
+        // Get total resources count
+        const [resourcesCount] = await db.query('SELECT COUNT(*) as count FROM resources');
+        
         // Get active volunteers count
-        const [volunteersCount] = await db.query('SELECT COUNT(*) as count FROM volunteer WHERE status = "Active"');
+        const [volunteersCount] = await db.query('SELECT COUNT(*) as count FROM volunteers WHERE status = "Active"');
         
         // Get total donation amount (only when type is MONEY)
         const [donationsAmount] = await db.query('SELECT SUM(donation_amount) as total FROM donations WHERE donation_type = "MONEY"');
         
         // Get total vehicles count
         const [vehiclesCount] = await db.query('SELECT COUNT(*) as count FROM vehicles WHERE veh_status = "available"');
-        
+
+        // Extended DBMS counts
+        let totalReliefCenters = 0;
+        let totalOrganizations = 0;
+        let totalDonationsCount = 0;
+        try {
+            const [centers] = await db.query('SELECT COUNT(*) as count FROM relief_centers');
+            totalReliefCenters = centers[0].count;
+        } catch (e) {}
+        try {
+            const [orgs] = await db.query('SELECT COUNT(*) as count FROM organizations');
+            totalOrganizations = orgs[0].count;
+        } catch (e) {}
+        try {
+            const [dons] = await db.query('SELECT COUNT(*) as count FROM donations');
+            totalDonationsCount = dons[0].count;
+        } catch (e) {}
+
         res.json({
             totalUsers: usersCount[0].count,
-            totalResources: resourcesCount[0].count,
+            totalAllRequests: allRequestsCount[0].count,
             totalRequests: requestsCount[0].count,
+            totalCatalog: resourceTypesCount[0].count,
+            totalResources: resourcesCount[0].count,
             totalVolunteers: volunteersCount[0].count,
             totalDonations: donationsAmount[0].total || 0,
+            totalDonationsCount: totalDonationsCount,
+            totalReliefCenters: totalReliefCenters,
+            totalOrganizations: totalOrganizations,
             totalVehicles: vehiclesCount[0].count
         });
     } catch (error) {
@@ -851,7 +1055,7 @@ app.get('/dashboard/recent-activities', async (req, res) => {
                 r.status
             FROM requests r
             JOIN users u ON r.user_id = u.user_id
-            JOIN resourcetype rt ON r.resource_id = rt.resource_id
+            JOIN resource_types rt ON r.resource_id = rt.resource_id
             ORDER BY r.requested_date DESC
             LIMIT 5
         `);
@@ -875,7 +1079,7 @@ app.get('/dashboard/recent-activities', async (req, res) => {
 // Get all users for dashboard
 app.get('/dashboard/users', async (req, res) => {
     try {
-        const [users] = await db.query('SELECT user_id, fname, email, username FROM users');
+        const [users] = await db.query('SELECT user_id, fname, email, username, role FROM users');
         res.json(users);
     } catch (error) {
         console.error('Error fetching users:', error);
@@ -883,14 +1087,27 @@ app.get('/dashboard/users', async (req, res) => {
     }
 });
 
-// Get all requests with resource names for dashboard
+// Get all requests with joined user and resource details for dashboard (3-table SQL JOIN demonstration)
 app.get('/dashboard/requests', async (req, res) => {
     try {
         const [requests] = await db.query(`
-            SELECT r.request_id, r.victim_name, rt.resource_name, r.quantity, r.priority, 
-                   r.location, r.additional_notes, r.requested_date, r.status, rt.resource_id
+            SELECT 
+                r.request_id, 
+                u.fname AS user_name,
+                u.email AS user_email,
+                r.victim_name, 
+                rt.resource_name, 
+                r.quantity, 
+                r.priority, 
+                r.status, 
+                r.location, 
+                r.additional_notes, 
+                r.requested_date, 
+                rt.resource_id,
+                u.user_id
             FROM requests r
-            JOIN resourcetype rt ON r.resource_id = rt.resource_id
+            JOIN users u ON r.user_id = u.user_id
+            JOIN resource_types rt ON r.resource_id = rt.resource_id
             ORDER BY r.requested_date DESC
         `);
         res.json(requests);
@@ -900,14 +1117,31 @@ app.get('/dashboard/requests', async (req, res) => {
     }
 });
 
-// Get all resources with resource names for dashboard
+// Get all resources with resource names and low stock status for dashboard
 app.get('/dashboard/resources', async (req, res) => {
     try {
-        const [resources] = await db.query(`
-            SELECT r.id, rt.resource_name, r.quantity, r.unit, r.location, r.expiry_date
+        const { resource_id, location, low_stock } = req.query;
+        let query = `
+            SELECT r.id, r.resource_id, rt.resource_name, r.quantity, r.unit, r.location, r.expiry_date,
+                   CASE WHEN r.quantity <= 10 THEN 1 ELSE 0 END AS is_low_stock
             FROM resources r
-            JOIN resourcetype rt ON r.resource_id = rt.resource_id
-        `);
+            JOIN resource_types rt ON r.resource_id = rt.resource_id
+            WHERE 1=1
+        `;
+        const params = [];
+        if (resource_id) {
+            query += ' AND r.resource_id = ?';
+            params.push(resource_id);
+        }
+        if (location) {
+            query += ' AND r.location LIKE ?';
+            params.push(`%${location}%`);
+        }
+        if (low_stock === 'true' || low_stock === '1') {
+            query += ' AND r.quantity <= 10';
+        }
+        query += ' ORDER BY r.id DESC';
+        const [resources] = await db.query(query, params);
         res.json(resources);
     } catch (error) {
         console.error('Error fetching resources:', error);
@@ -915,13 +1149,17 @@ app.get('/dashboard/resources', async (req, res) => {
     }
 });
 
-// Get all donations for dashboard
+// Get all donations with joined resource and request details for dashboard
 app.get('/dashboard/donations', async (req, res) => {
     try {
         const [donations] = await db.query(`
-            SELECT d.donation_id, d.donar_name, d.donar_email, d.donar_organization_name, 
-                   d.donation_type, d.donation_amount, d.donation_type_qty, d.description, d.status
+            SELECT d.donation_id, d.donar_name, d.donar_email, d.donar_phone, d.donar_organization_name, 
+                   d.resource_id, rt.resource_name, d.request_id, req.victim_name, req.location AS request_location,
+                   d.donation_type, d.donation_amount, d.donation_type_qty, d.description, d.status, d.created_at
             FROM donations d
+            LEFT JOIN resource_types rt ON d.resource_id = rt.resource_id
+            LEFT JOIN requests req ON d.request_id = req.request_id
+            ORDER BY d.created_at DESC
         `);
         res.json(donations);
     } catch (error) {
@@ -930,18 +1168,47 @@ app.get('/dashboard/donations', async (req, res) => {
     }
 });
 
-// Get all volunteers with user names for dashboard
+// Get all volunteers with user names, skills, and organizations for dashboard
 app.get('/dashboard/volunteers', async (req, res) => {
     try {
         const [volunteers] = await db.query(`
-            SELECT v.volunteer_id, u.fname as user_name, v.vol_org, v.skills, v.availability, 
-                   v.vol_area, v.status, v.emg_name, v.emg_number
-            FROM volunteer v
+            SELECT v.volunteer_id, v.user_id, u.fname AS user_name, u.email AS user_email, 
+                   v.organization_id, COALESCE(o.organization_name, v.vol_org) AS organization_name, v.vol_org,
+                   COALESCE(GROUP_CONCAT(s.skill_name SEPARATOR ', '), '') AS skills,
+                   v.availability, v.vol_area, v.status, v.emg_name, v.emg_number, v.registered_at
+            FROM volunteers v
             JOIN users u ON v.user_id = u.user_id
+            LEFT JOIN organizations o ON v.organization_id = o.organization_id
+            LEFT JOIN volunteer_skills vs ON v.volunteer_id = vs.volunteer_id
+            LEFT JOIN skills s ON vs.skill_id = s.skill_id
+            GROUP BY v.volunteer_id, u.fname, u.email, v.organization_id, o.organization_name
+            ORDER BY v.volunteer_id DESC
         `);
         res.json(volunteers);
     } catch (error) {
         console.error('Error fetching volunteers:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// Get all relief centers with joined shelter, hospital, and resource info
+app.get('/dashboard/reliefcenters', async (req, res) => {
+    try {
+        const [centers] = await db.query(`
+            SELECT rc.id AS center_id, rc.center_name, rc.location AS center_location,
+                   s.shelter_id, s.name AS shelter_name, s.capacity AS shelter_capacity, s.current_occupancy AS shelter_occupancy,
+                   h.hospital_id, h.name AS hospital_name, h.capacity AS hospital_capacity, h.current_occupancy AS hospital_occupancy,
+                   res.id AS resource_item_id, rt.resource_name, res.quantity AS resource_quantity, rc.created_at
+            FROM relief_centers rc
+            LEFT JOIN shelters s ON rc.shel_id = s.shelter_id
+            LEFT JOIN hospitals h ON rc.hos_id = h.hospital_id
+            LEFT JOIN resources res ON rc.res_id = res.id
+            LEFT JOIN resource_types rt ON res.resource_id = rt.resource_id
+            ORDER BY rc.id DESC
+        `);
+        res.json(centers);
+    } catch (error) {
+        console.error('Error fetching relief centers:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
 });
@@ -1010,7 +1277,7 @@ app.get('/dashboard/shelters', async (req, res) => {
 // Get resource types for form options
 app.get('/resource-types', async (req, res) => {
     try {
-        const [resourceTypes] = await db.query('SELECT resource_id, resource_name FROM resourcetype');
+        const [resourceTypes] = await db.query('SELECT resource_id, resource_name FROM resource_types');
         res.json(resourceTypes);
     } catch (error) {
         console.error('Error fetching resource types:', error);
@@ -1053,7 +1320,7 @@ app.get('/dashboard/:entityType/:id', async (req, res) => {
                 query = `
                     SELECT r.*, rt.resource_name
                     FROM requests r
-                    JOIN resourcetype rt ON r.resource_id = rt.resource_id
+                    JOIN resource_types rt ON r.resource_id = rt.resource_id
                     WHERE r.request_id = ?
                 `;
                 break;
@@ -1061,7 +1328,7 @@ app.get('/dashboard/:entityType/:id', async (req, res) => {
                 query = `
                     SELECT r.*, rt.resource_name
                     FROM resources r
-                    JOIN resourcetype rt ON r.resource_id = rt.resource_id
+                    JOIN resource_types rt ON r.resource_id = rt.resource_id
                     WHERE r.id = ?
                 `;
                 break;
@@ -1070,10 +1337,14 @@ app.get('/dashboard/:entityType/:id', async (req, res) => {
                 break;
             case 'volunteers':
                 query = `
-                    SELECT v.*, u.fname as user_name
-                    FROM volunteer v
+                    SELECT v.*, u.fname as user_name,
+                           COALESCE(GROUP_CONCAT(s.skill_name SEPARATOR ', '), '') as skills
+                    FROM volunteers v
                     JOIN users u ON v.user_id = u.user_id
+                    LEFT JOIN volunteer_skills vs ON v.volunteer_id = vs.volunteer_id
+                    LEFT JOIN skills s ON vs.skill_id = s.skill_id
                     WHERE v.volunteer_id = ?
+                    GROUP BY v.volunteer_id, u.fname
                 `;
                 break;
             case 'vehicles':
@@ -1121,8 +1392,35 @@ app.put('/dashboard/:entityType/:id', async (req, res) => {
         
         switch(entityType) {
             case 'resources':
+                if (updateData.quantity !== undefined && updateData.quantity < 0) {
+                    return res.status(400).json({ error: 'Quantity must be a non-negative number' });
+                }
                 query = 'UPDATE resources SET quantity = ?, unit = ?, location = ?, expiry_date = ? WHERE id = ?';
-                params = [updateData.quantity, updateData.unit, updateData.location, updateData.expiry_date, id];
+                params = [updateData.quantity, updateData.unit, updateData.location, updateData.expiry_date || null, id];
+                break;
+                
+            case 'donations':
+                query = `
+                    UPDATE donations 
+                    SET status = ?, description = ? 
+                    WHERE donation_id = ?
+                `;
+                params = [updateData.status, updateData.description || null, id];
+                break;
+
+            case 'reliefcenters':
+                query = `
+                    UPDATE relief_centers
+                    SET center_name = ?, location = ?, hos_id = ?, res_id = ?, shel_id = ?
+                    WHERE id = ?
+                `;
+                params = [
+                    updateData.center_name, updateData.location,
+                    updateData.hos_id || updateData.hospital_id || null,
+                    updateData.res_id || updateData.resource_id || null,
+                    updateData.shel_id || updateData.shelter_id || null,
+                    id
+                ];
                 break;
                 
             case 'requests':
@@ -1154,13 +1452,13 @@ app.put('/dashboard/:entityType/:id', async (req, res) => {
                 
             case 'volunteers':
                 query = `
-                    UPDATE volunteer 
-                    SET vol_org = ?, skills = ?, availability = ?, vol_area = ?, 
+                    UPDATE volunteers 
+                    SET vol_org = ?, availability = ?, vol_area = ?, 
                         status = ?, emg_name = ?, emg_number = ? 
                     WHERE volunteer_id = ?
                 `;
                 params = [
-                    updateData.vol_org, updateData.skills, updateData.availability,
+                    updateData.vol_org, updateData.availability,
                     updateData.vol_area, updateData.status, updateData.emg_name,
                     updateData.emg_number, id
                 ];
@@ -1215,6 +1513,25 @@ app.put('/dashboard/:entityType/:id', async (req, res) => {
         }
         
         await db.query(query, params);
+
+        // If volunteer skills were provided in updateData, synchronize volunteer_skills junction table
+        if (entityType === 'volunteers' && updateData.skills !== undefined) {
+            await db.query('DELETE FROM volunteer_skills WHERE volunteer_id = ?', [id]);
+            let skillList = [];
+            if (Array.isArray(updateData.skills)) {
+                skillList = updateData.skills;
+            } else if (typeof updateData.skills === 'string') {
+                skillList = updateData.skills.split(',').map(s => s.trim()).filter(Boolean);
+            }
+            for (const skillName of skillList) {
+                await db.query('INSERT IGNORE INTO skills (skill_name) VALUES (?)', [skillName]);
+                const [skillRow] = await db.query('SELECT skill_id FROM skills WHERE skill_name = ?', [skillName]);
+                if (skillRow.length > 0) {
+                    await db.query('INSERT IGNORE INTO volunteer_skills (volunteer_id, skill_id) VALUES (?, ?)', [id, skillRow[0].skill_id]);
+                }
+            }
+        }
+
         res.json({ message: `${entityType.slice(0, -1)} updated successfully` });
     } catch (error) {
         console.error(`Error updating ${entityType}:`, error);
@@ -1243,7 +1560,7 @@ app.delete('/dashboard/:entityType/:id', async (req, res) => {
                 query = 'DELETE FROM donations WHERE donation_id = ?';
                 break;
             case 'volunteers':
-                query = 'DELETE FROM volunteer WHERE volunteer_id = ?';
+                query = 'DELETE FROM volunteers WHERE volunteer_id = ?';
                 break;
             case 'vehicles':
                 query = 'DELETE FROM vehicles WHERE vehicle_id = ?';
@@ -1256,6 +1573,9 @@ app.delete('/dashboard/:entityType/:id', async (req, res) => {
                 break;
             case 'shelters':
                 query = 'DELETE FROM shelters WHERE shelter_id = ?';
+                break;
+            case 'reliefcenters':
+                query = 'DELETE FROM relief_centers WHERE id = ?';
                 break;
             default:
                 return res.status(400).json({ error: 'Invalid entity type' });
@@ -1280,6 +1600,12 @@ app.post('/dashboard/:entityType', async (req, res) => {
         
         switch(entityType) {
             case 'resources':
+                if (!entityData.resource_id || entityData.quantity === undefined || !entityData.unit || !entityData.location) {
+                    return res.status(400).json({ error: 'Missing required resource fields' });
+                }
+                if (Number(entityData.quantity) < 0) {
+                    return res.status(400).json({ error: 'Quantity must be a non-negative number' });
+                }
                 query = 'INSERT INTO resources (resource_id, quantity, unit, location, expiry_date) VALUES (?, ?, ?, ?, ?)';
                 params = [
                     entityData.resource_id,
@@ -1290,13 +1616,137 @@ app.post('/dashboard/:entityType', async (req, res) => {
                 ];
                 break;
                 
-            // Add more cases for other entity types
-                
+            case 'organizations':
+                if (!entityData.organization_name || !entityData.organization_type || !entityData.contact_person || !entityData.cp_email || !entityData.cp_phone || !entityData.address) {
+                    return res.status(400).json({ error: 'Missing required organization fields' });
+                }
+                query = 'INSERT INTO organizations (organization_name, organization_type, contact_person, cp_email, cp_phone, address, website) VALUES (?, ?, ?, ?, ?, ?, ?)';
+                params = [
+                    entityData.organization_name,
+                    entityData.organization_type,
+                    entityData.contact_person,
+                    entityData.cp_email,
+                    entityData.cp_phone,
+                    entityData.address,
+                    entityData.website || null
+                ];
+                break;
+
+            case 'donations':
+                if (!entityData.donar_name || !entityData.donation_type) {
+                    return res.status(400).json({ error: 'Missing required donation fields' });
+                }
+                query = `
+                    INSERT INTO donations 
+                    (donar_name, donar_email, donar_phone, donar_organization_name, resource_id, request_id, donation_type, donation_amount, donation_type_qty, description, status) 
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `;
+                params = [
+                    entityData.donar_name,
+                    entityData.donar_email || null,
+                    entityData.donar_phone || null,
+                    entityData.donar_organization_name || null,
+                    entityData.resource_id || null,
+                    entityData.request_id || null,
+                    entityData.donation_type,
+                    entityData.donation_amount || 0,
+                    entityData.donation_type_qty || 0,
+                    entityData.description || null,
+                    entityData.status || 'Sent'
+                ];
+                break;
+
+            case 'volunteers':
+                if (!entityData.user_id) {
+                    return res.status(400).json({ error: 'User ID is required to link volunteer' });
+                }
+                query = `
+                    INSERT INTO volunteers 
+                    (user_id, organization_id, vol_org, availability, vol_area, status, emg_name, emg_number) 
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                `;
+                params = [
+                    entityData.user_id,
+                    entityData.organization_id || null,
+                    entityData.vol_org || null,
+                    entityData.availability || 'On-call',
+                    entityData.vol_area || '',
+                    entityData.status || 'Active',
+                    entityData.emg_name || 'Emergency Contact',
+                    entityData.emg_number || '000-000-0000'
+                ];
+                break;
+
+            case 'reliefcenters':
+                if (!entityData.center_name || !entityData.location) {
+                    return res.status(400).json({ error: 'Center name and location are required' });
+                }
+                query = 'INSERT INTO relief_centers (center_name, location, hos_id, res_id, shel_id) VALUES (?, ?, ?, ?, ?)';
+                params = [
+                    entityData.center_name,
+                    entityData.location,
+                    entityData.hos_id || entityData.hospital_id || null,
+                    entityData.res_id || entityData.resource_id || null,
+                    entityData.shel_id || entityData.shelter_id || null
+                ];
+                break;
+
+            case 'requests':
+                if (!entityData.victim_name || !entityData.resource_id || !entityData.quantity || !entityData.location) {
+                    return res.status(400).json({ error: 'Missing required request fields' });
+                }
+                const reqUserId = entityData.user_id || (req.session && req.session.user ? req.session.user.id : 1);
+                query = 'INSERT INTO requests (victim_name, user_id, resource_id, quantity, priority, status, location, additional_notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
+                params = [
+                    entityData.victim_name,
+                    reqUserId,
+                    entityData.resource_id,
+                    entityData.quantity,
+                    entityData.priority || 'MEDIUM',
+                    entityData.status || 'Pending',
+                    entityData.location,
+                    entityData.additional_notes || null
+                ];
+                break;
+
+            case 'vehicles':
+                if (!entityData.vehicle_type || !entityData.registration_number || !entityData.capacity) {
+                    return res.status(400).json({ error: 'Missing required vehicle fields' });
+                }
+                query = 'INSERT INTO vehicles (vehicle_type, registration_number, capacity, current_location, veh_status, driver_name, driver_contact) VALUES (?, ?, ?, ?, ?, ?, ?)';
+                params = [
+                    entityData.vehicle_type,
+                    entityData.registration_number,
+                    entityData.capacity,
+                    entityData.current_location || '',
+                    entityData.veh_status || 'available',
+                    entityData.driver_name || null,
+                    entityData.driver_contact || null
+                ];
+                break;
+
             default:
                 return res.status(400).json({ error: 'Create not implemented for this entity type' });
         }
         
         const [result] = await db.query(query, params);
+
+        // If volunteer skills were provided in entityData, synchronize volunteer_skills junction table
+        if (entityType === 'volunteers' && entityData.skills) {
+            let skillList = [];
+            if (Array.isArray(entityData.skills)) {
+                skillList = entityData.skills;
+            } else if (typeof entityData.skills === 'string') {
+                skillList = entityData.skills.split(',').map(s => s.trim()).filter(Boolean);
+            }
+            for (const skillName of skillList) {
+                await db.query('INSERT IGNORE INTO skills (skill_name) VALUES (?)', [skillName]);
+                const [skillRow] = await db.query('SELECT skill_id FROM skills WHERE skill_name = ?', [skillName]);
+                if (skillRow.length > 0) {
+                    await db.query('INSERT IGNORE INTO volunteer_skills (volunteer_id, skill_id) VALUES (?, ?)', [result.insertId, skillRow[0].skill_id]);
+                }
+            }
+        }
         res.status(201).json({ 
             message: `${entityType.slice(0, -1)} created successfully`,
             id: result.insertId
@@ -1313,7 +1763,12 @@ app.use((err, req, res, next) => {
     res.status(500).send('Something broke!');
 });
 
-app.listen(port, () => {
-    console.log(`Server is running at http://localhost:${port}`);
-});
+// Conditionally listen when executed directly
+if (require.main === module) {
+    app.listen(port, () => {
+        console.log(`Server is running at http://localhost:${port}`);
+    });
+}
+
+module.exports = app;
 

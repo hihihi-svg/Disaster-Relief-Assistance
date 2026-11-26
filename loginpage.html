@@ -500,24 +500,27 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
 
 // Update authentication link based on login state
 const authLink = document.getElementById('authLink');
-function updateAuthLink() {
-    const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
-    authLink.innerHTML = isLoggedIn ? '<a href="/logout">Logout</a>' : '<a href="/login">Login/Signup</a>';
+async function updateAuthLink() {
+    try {
+        const res = await fetch('/check-auth');
+        const data = await res.json();
+        if (data.loggedIn) {
+            authLink.innerHTML = '<a href="#" id="logoutLink">Logout</a>';
+            document.getElementById('logoutLink').addEventListener('click', async (e) => {
+                e.preventDefault();
+                await fetch('/logout', { method: 'POST' });
+                window.location.href = '/';
+            });
+        } else {
+            authLink.innerHTML = '<a href="/login">Login/Signup</a>';
+        }
+    } catch (e) {
+        authLink.innerHTML = '<a href="/login">Login/Signup</a>';
+    }
 }
 
 // Check login state and update on page load
 updateAuthLink();
-
-// Logout functionality (when clicking logout link)
-authLink.addEventListener('click', function(event) {
-    if (event.target.getAttribute('href') === '/logout') {
-        event.preventDefault();
-        // Logout by setting the login state to false in localStorage
-        localStorage.setItem('isLoggedIn', 'false');
-        updateAuthLink(); // Update the link to reflect the new state
-        window.location.href = '/'; // Redirect to homepage or other page after logout
-    }
-});
     </script>
     
 </body>

@@ -1,6 +1,6 @@
 -- Create Database
-CREATE DATABASE disaster;
-USE disaster;
+CREATE DATABASE reliefx_db;
+USE reliefx_db;
 
 -- Users Table
 CREATE TABLE Users (
