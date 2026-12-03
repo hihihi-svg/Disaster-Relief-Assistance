@@ -453,6 +453,7 @@
     </footer>
 
 
+ <script src="/js/main.js"></script>
  <script>
 document.addEventListener('DOMContentLoaded', function () {
     // Theme preference
@@ -483,6 +484,74 @@ document.addEventListener('DOMContentLoaded', function () {
     fetchHospitals();
     fetchShelters();
     fetchResources();
+
+    // Dynamically load resource types for resource form
+    fetch('/resource-types', { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : [])
+        .then(types => {
+            const sel = document.getElementById('resourceType');
+            if (sel && Array.isArray(types) && types.length > 0) {
+                sel.innerHTML = '<option value="">Select Resource Type</option>' +
+                    types.map(t => `<option value="${t.resource_id}">${t.resource_name}</option>`).join('');
+            }
+        }).catch(() => {});
+
+    // Upgrade forms to live AJAX submission with instant table refresh & cross-tab broadcast
+    function bindAjaxForm(formId, endpoint, onSuccess) {
+        const form = document.getElementById(formId);
+        if (!form) return;
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const fd = new FormData(form);
+            const payload = {};
+            fd.forEach((v, k) => { payload[k] = v; });
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    alert(data.message || 'Registration successful!');
+                    form.reset();
+                    onSuccess();
+                } else {
+                    alert(data.error || 'Registration failed');
+                }
+            } catch (err) {
+                alert('Network error submitting form');
+            }
+        });
+    }
+
+    bindAjaxForm('hospitalForm', '/hospitals', () => {
+        fetchHospitals();
+        if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('hospitals');
+    });
+    bindAjaxForm('shelterForm', '/shelters', () => {
+        fetchShelters();
+        if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('shelters');
+    });
+    bindAjaxForm('resourceForm', '/resources', () => {
+        fetchResources();
+        if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('resources');
+    });
+
+    if (window.ReliefXBroadcast) {
+        window.ReliefXBroadcast.onChange(() => {
+            fetchHospitals();
+            fetchShelters();
+            fetchResources();
+        }, 200);
+    }
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            fetchHospitals();
+            fetchShelters();
+            fetchResources();
+        }
+    });
 
     // View toggle
     const toggleView = document.getElementById('toggle-view');
@@ -538,17 +607,18 @@ function toggleFormFields() {
 // Fetch/display hospitals
 async function fetchHospitals() {
     try {
-        const res = await fetch('/hospitals');
+        const res = await fetch('/hospitals', { cache: 'no-store' });
         const data = await res.json();
         const tbody = document.querySelector('#hospitals-table tbody');
         if (!tbody) return;
         tbody.innerHTML = data.length ? '' : '<tr><td colspan="6" class="no-data">No hospitals available</td>';
         data.forEach(h => {
+            const pct = h.occupancy_ratio !== undefined ? h.occupancy_ratio : (h.capacity > 0 ? Math.round((h.current_occupancy / h.capacity) * 100) : 0);
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td>${h.name || '-'}</td>
-                <td>${h.capacity || '-'}</td>
-                <td>${h.current_occupancy || '0'}</td>
+                <td>${h.capacity ?? '-'}</td>
+                <td>${h.current_occupancy ?? 0} (${pct}% full)</td>
                 <td>${h.contact_person || '-'}</td>
                 <td>${h.phone || '-'}</td>
                 <td>${h.location || '-'}</td>`;
@@ -562,17 +632,18 @@ async function fetchHospitals() {
 // Fetch/display shelters
 async function fetchShelters() {
     try {
-        const res = await fetch('/shelters');
+        const res = await fetch('/shelters', { cache: 'no-store' });
         const data = await res.json();
         const tbody = document.querySelector('#shelters-table tbody');
         if (!tbody) return;
         tbody.innerHTML = data.length ? '' : '<tr><td colspan="6" class="no-data">No shelters available</td>';
         data.forEach(s => {
+            const pct = s.occupancy_ratio !== undefined ? s.occupancy_ratio : (s.capacity > 0 ? Math.round((s.current_occupancy / s.capacity) * 100) : 0);
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td>${s.name || '-'}</td>
-                <td>${s.capacity || '-'}</td>
-                <td>${s.current_occupancy || '0'}</td>
+                <td>${s.capacity ?? '-'}</td>
+                <td>${s.current_occupancy ?? 0} (${pct}% full)</td>
                 <td>${s.contact_person || '-'}</td>
                 <td>${s.phone || '-'}</td>
                 <td>${s.address || '-'}</td>`;
@@ -586,7 +657,7 @@ async function fetchShelters() {
 // Fetch/display resources
 async function fetchResources() {
     try {
-        const res = await fetch('/resources');
+        const res = await fetch('/resources', { cache: 'no-store' });
         const data = await res.json();
         const tbody = document.querySelector('#resources-table tbody');
         if (!tbody) return;
@@ -595,7 +666,7 @@ async function fetchResources() {
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td>${r.resource_name || '-'}</td>
-                <td>${r.quantity || '0'}</td>
+                <td>${r.quantity ?? 0}</td>
                 <td>${r.unit || '-'}</td>
                 <td>${r.location || '-'}</td>
                 <td>${r.expiry_date ? new Date(r.expiry_date).toLocaleDateString() : '-'}</td>`;

@@ -636,7 +636,9 @@
                     <li><a href="/">Home</a></li>
                     <li><a href="/requesthelp">Request Help</a></li>
                     <li><a href="/checkstatus">Check Status</a></li>
+                    <li><a href="/volunteer">Volunteer &amp; Donate</a></li>
                     <li><a href="/about">About</a></li>
+                    <li id="volunteerPortalNav" style="display:none;"><a href="/volunteer-portal">Volunteer Portal</a></li>
                     <li id="adminNav" style="display:none;"><a href="/dashboard">Dashboard</a></li>
                     <li id="authLink"><a href="/login">Login/Signup</a></li>
                 </ul>
@@ -651,7 +653,8 @@
             <div class="cta-buttons">
                 <a href="/requesthelp" class="btn btn-secondary">Request Help</a>
                 <a href="/checkstatus" class="btn btn-outline">Check Request Status</a>
-                <a href="/signup" class="btn btn-outline">Create Account</a>
+                <a href="/volunteer?section=donationForm" class="btn btn-outline">Donate Supplies / Funds</a>
+                <a href="/volunteer?section=volunteerForm" class="btn btn-outline">Join as Volunteer</a>
             </div>
         </div>
     </section>
@@ -659,44 +662,20 @@
     <section class="alerts-section">
         <div class="container">
             <div class="section-title">
-                <h2>Current Disaster Alerts</h2>
-                <p>Stay informed with real-time updates and emergency alerts in your area.</p>
+                <h2>Active Verified Disaster Operations &amp; Alerts</h2>
+                <p>Live Admin-verified operational alerts synchronized from MySQL. Historical archives and unverified external records are excluded from live emergencies. <em>(Academic prototype — not an official government emergency response system.)</em></p>
+                <div style="margin-top:0.75rem;">
+                    <button type="button" id="refreshPublicDataBtn" class="btn btn-primary" style="padding:0.45rem 1rem; font-size:0.88rem;">
+                        <i class="fas fa-sync-alt"></i> Refresh Live Data
+                    </button>
+                </div>
             </div>
-            <div class="alerts-container">
+            <div class="alerts-container" id="publicAlertsContainer">
                 <div class="alert-card">
                     <div class="alert-header">
-                        <span class="alert-type">Flood Warning</span>
-                        <span class="alert-date">April 22, 2025</span>
+                        <span class="alert-type">Loading live alerts...</span>
                     </div>
-                    <h3 class="alert-location">Riverside County, CA</h3>
-                    <p class="alert-message">Heavy rainfall has caused river levels to rise. Evacuation recommended for low-lying areas near the river.</p>
-                    <div class="alert-action">
-                        <a href="#">View Details →</a>
-                    </div>
-                </div>
-
-                <div class="alert-card">
-                    <div class="alert-header">
-                        <span class="alert-type">Wildfire</span>
-                        <span class="alert-date">April 23, 2025</span>
-                    </div>
-                    <h3 class="alert-location">Sierra Mountains, CA</h3>
-                    <p class="alert-message">Wildfire spreading rapidly due to strong winds. Mandatory evacuation ordered for affected communities.</p>
-                    <div class="alert-action">
-                        <a href="#">View Details →</a>
-                    </div>
-                </div>
-
-                <div class="alert-card">
-                    <div class="alert-header">
-                        <span class="alert-type">Hurricane Watch</span>
-                        <span class="alert-date">April 24, 2025</span>
-                    </div>
-                    <h3 class="alert-location">Gulf Coast</h3>
-                    <p class="alert-message">Hurricane Elena forming in the Atlantic. Expected to make landfall within 72 hours. Prepare emergency supplies.</p>
-                    <div class="alert-action">
-                        <a href="#">View Details →</a>
-                    </div>
+                    <p class="alert-message">Fetching verified operational alerts from database...</p>
                 </div>
             </div>
         </div>
@@ -744,34 +723,23 @@
     <section class="map-section">
         <div class="container">
             <div class="section-title">
-                <h2>Relief Centers Near You</h2>
-                <p>Find nearby emergency shelters, hospitals, food distribution centers, and medical aid stations.</p>
+                <h2>Verified Relief Centers, Hospitals &amp; Shelters</h2>
+                <p>Live public facility directory and interactive map synchronized with MySQL. No victim personal information is displayed.</p>
             </div>
             <div class="map-container">
                 <div class="map-box" id="map"></div>
                 <div class="map-info">
-                    <h3>Featured Relief Centers</h3>
-                    <ul class="relief-centers">
+                    <h3>Live Relief Facilities Directory</h3>
+                    <ul class="relief-centers" id="publicFacilitiesList">
                         <li class="relief-center">
-                            <div class="relief-center-icon">🏥</div>
                             <div class="relief-center-info">
-                                <h4>Central Medical Hospital</h4>
-                                <p>123 Main St, Cityville</p>
-                                <p>Capacity: 200 beds | Current Occupancy: 145</p>
+                                <h4>Loading live facilities from database...</h4>
                             </div>
-                            <div class="relief-center-distance">1.2 mi</div>
-                        </li>
-                        <li class="relief-center">
-                            <div class="relief-center-icon">🏫</div>
-                            <div class="relief-center-info">
-                                <h4>Red Cross Organization Center</h4>
-                                <p>456 Park Ave, Cityville</p>
-                                <p>Services: Shelter, Food, Water</p>
-                            </div>
-                            <div class="relief-center-distance">2.5 mi</div>
                         </li>
                     </ul>
-                    <!-- Navigation to unintegrated relief centers hidden per website cleanup audit -->
+                    <div style="margin-top: 1rem;">
+                        <a href="/reliefcenters" class="btn btn-primary" style="font-size:0.9rem; padding:0.55rem 1.1rem;">View Full Facility Directory</a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -781,20 +749,20 @@
         <div class="container">
             <div class="stats-container">
                 <div class="stat-item">
-                    <div class="stat-number">15,000+</div>
-                    <div class="stat-label">Victims Assisted</div>
+                    <div class="stat-number" id="pub-stat-completed">0</div>
+                    <div class="stat-label">Requests Fulfilled</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-number">4,300+</div>
+                    <div class="stat-number" id="pub-stat-volunteers">0</div>
                     <div class="stat-label">Active Volunteers</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-number">86</div>
+                    <div class="stat-number" id="pub-stat-orgs">0</div>
                     <div class="stat-label">Partner Organizations</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-number">120+</div>
-                    <div class="stat-label">Relief Centers</div>
+                    <div class="stat-number" id="pub-stat-facilities">0</div>
+                    <div class="stat-label">Hospitals, Shelters &amp; Hubs</div>
                 </div>
             </div>
         </div>
@@ -820,6 +788,8 @@
                         <li><a href="/">Home</a></li>
                         <li><a href="/requesthelp">Request Help</a></li>
                         <li><a href="/checkstatus">Check Status</a></li>
+                        <li><a href="/volunteer">Volunteer &amp; Organizations</a></li>
+                        <li><a href="/volunteer?section=donationForm">Make a Donation</a></li>
                         <li><a href="/about">About</a></li>
                         <li><a href="/login">Login/Signup</a></li>
                     </ul>
@@ -850,7 +820,13 @@
         </div>
     </footer>
 
+    <script src="/js/main.js"></script>
     <script>
+        function escHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
         const darkModeToggle = document.getElementById('darkModeToggle');
         const body = document.body;
         const icon = darkModeToggle.querySelector('i');
@@ -891,12 +867,18 @@
                 const data = await response.json();
     
                 const adminNav = document.getElementById('adminNav');
+                const volunteerPortalNav = document.getElementById('volunteerPortalNav');
                 if (data.loggedIn) {
                     authLink.innerHTML = `<a href="#" id="logoutBtn">Logout (${data.user ? data.user.name : 'User'})</a>`;
                     if (data.user && data.user.role === 'Admin') {
                         if (adminNav) adminNav.style.display = 'block';
                     } else {
                         if (adminNav) adminNav.style.display = 'none';
+                    }
+                    if (data.user && (data.user.hasVolunteerProfile || data.user.role === 'Volunteer' || data.user.role === 'Admin')) {
+                        if (volunteerPortalNav) volunteerPortalNav.style.display = 'block';
+                    } else {
+                        if (volunteerPortalNav) volunteerPortalNav.style.display = 'none';
                     }
     
                     // Add logout event listener
@@ -907,6 +889,7 @@
                     });
                 } else {
                     if (adminNav) adminNav.style.display = 'none';
+                    if (volunteerPortalNav) volunteerPortalNav.style.display = 'none';
                     authLink.innerHTML = `<a href="/login">Login/Signup</a>`;
                 }
             } catch (error) {
@@ -915,224 +898,225 @@
             }
         }
         updateAuthLink();
-        // Initialize the map when the page is loaded
+        // -------- Live MySQL-Synchronized Public Overview & Map --------
     document.addEventListener('DOMContentLoaded', function() {
-        // Create map centered on India
         var map = L.map('map').setView([20.5937, 78.9629], 5);
-        
-        // Add the OpenStreetMap tiles
+
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL)'
         }).addTo(map);
-        
-        // Create custom icons for different relief center types
+
+        var publicLayerGroup = L.layerGroup().addTo(map);
+
         var hospitalIcon = L.divIcon({
-            html: '<i class="fas fa-hospital" style="color:#e53e3e;font-size:24px;"></i>',
+            html: '<i class="fas fa-hospital" style="color:#e53e3e;font-size:20px;"></i>',
             className: 'relief-marker-icon',
             iconSize: [30, 30],
             iconAnchor: [15, 15]
         });
 
         var shelterIcon = L.divIcon({
-            html: '<i class="fas fa-home" style="color:#3182ce;font-size:24px;"></i>',
+            html: '<i class="fas fa-home" style="color:#3182ce;font-size:20px;"></i>',
             className: 'relief-marker-icon',
             iconSize: [30, 30],
             iconAnchor: [15, 15]
         });
 
-        var foodIcon = L.divIcon({
-            html: '<i class="fas fa-utensils" style="color:#38a169;font-size:24px;"></i>',
+        var centerIcon = L.divIcon({
+            html: '<i class="fas fa-campground" style="color:#38a169;font-size:20px;"></i>',
             className: 'relief-marker-icon',
             iconSize: [30, 30],
             iconAnchor: [15, 15]
         });
 
-        var waterIcon = L.divIcon({
-            html: '<i class="fas fa-tint" style="color:#4299e1;font-size:24px;"></i>',
+        var opIcon = L.divIcon({
+            html: '<i class="fas fa-exclamation-triangle" style="color:#d97706;font-size:20px;"></i>',
             className: 'relief-marker-icon',
             iconSize: [30, 30],
             iconAnchor: [15, 15]
         });
-        
-        // Define relief centers data
-        var reliefCenters = [
-            // Delhi Relief Centers
-            {
-                position: [28.6139, 77.2090],
-                name: "AIIMS Delhi",
-                address: "Sri Aurobindo Marg, Ansari Nagar, New Delhi",
-                type: "hospital",
-                details: "Capacity: 2,500 beds | Emergency Services: 24/7",
-                contact: "+91-11-26588500"
-            },
-            {
-                position: [28.6304, 77.2177],
-                name: "Safdarjung Hospital",
-                address: "Ansari Nagar West, New Delhi",
-                type: "hospital",
-                details: "Capacity: 1,500 beds | Emergency Services: 24/7",
-                contact: "+91-11-26707444"
-            },
-            {
-                position: [28.6238, 77.2080],
-                name: "Delhi Government Shelter",
-                address: "Near Safdarjung Hospital, New Delhi",
-                type: "shelter",
-                details: "Capacity: 500 persons | Services: Food, Water, Bedding",
-                contact: "+91-11-23378234"
-            },
-            {
-                position: [28.6327, 77.2190],
-                name: "Red Cross Food Center",
-                address: "AIIMS Flyover, New Delhi",
-                type: "food",
-                details: "Serves 2,000 meals daily | Open: 8 AM - 8 PM",
-                contact: "+91-11-23359379"
-            },
-            
-            // Mumbai Relief Centers
-            {
-                position: [19.0740, 72.8580],
-                name: "KEM Hospital",
-                address: "Acharya Donde Marg, Parel, Mumbai",
-                type: "hospital",
-                details: "Capacity: 1,800 beds | Emergency Services: 24/7",
-                contact: "+91-22-24136051"
-            },
-            {
-                position: [19.0748, 72.8856],
-                name: "Mumbai Municipal Shelter",
-                address: "Dadar West, Mumbai",
-                type: "shelter",
-                details: "Capacity: 800 persons | Services: Food, Water, Clothing",
-                contact: "+91-22-24226340"
-            },
-            {
-                position: [19.0821, 72.8416],
-                name: "Mumbai Water Distribution",
-                address: "Bandra West, Mumbai",
-                type: "water",
-                details: "Capacity: 100,000 liters daily | Open: 24 hours",
-                contact: "+91-22-26557000"
-            },
-            
-            // Bangalore Relief Centers
-            {
-                position: [12.9716, 77.5946],
-                name: "Victoria Hospital",
-                address: "Fort Road, Near City Market, Bengaluru",
-                type: "hospital",
-                details: "Capacity: 1,000 beds | Trauma Center Available",
-                contact: "+91-80-26703294"
-            },
-            {
-                position: [12.9793, 77.5913],
-                name: "Bangalore Relief Shelter",
-                address: "Near Majestic, Bengaluru",
-                type: "shelter",
-                details: "Capacity: 600 persons | Services: Food, Medical Care",
-                contact: "+91-80-22975803"
-            },
-            {
-                position: [12.9254, 77.5966],
-                name: "Bangalore Food Aid Center",
-                address: "Jayanagar, Bengaluru",
-                type: "food",
-                details: "Serves 1,500 meals daily | Open: 7 AM - 9 PM",
-                contact: "+91-80-26457889"
-            }
-        ];
-        
-        // Function to get the appropriate icon based on relief center type
-        function getIcon(type) {
-            switch(type) {
-                case 'hospital':
-                    return hospitalIcon;
-                case 'shelter':
-                    return shelterIcon;
-                case 'food':
-                    return foodIcon;
-                case 'water':
-                    return waterIcon;
-                default:
-                    return L.divIcon({
-                        html: '<i class="fas fa-map-marker-alt" style="color:#718096;font-size:24px;"></i>',
-                        className: 'relief-marker-icon',
-                        iconSize: [30, 30],
-                        iconAnchor: [15, 15]
-                    });
-            }
-        }
-        
-        // Add all relief centers to the map
-        reliefCenters.forEach(function(center) {
-            var marker = L.marker(center.position, {icon: getIcon(center.type)}).addTo(map);
-            
-            // Create popup content with HTML formatting
-            var popupContent = `
-                <div style="min-width: 200px;">
-                    <h4 style="margin-bottom: 5px; color: #2b6cb0;">${center.name}</h4>
-                    <p style="margin: 0; font-size: 12px; color: #4a5568;">${center.address}</p>
-                    <p style="margin: 5px 0; font-size: 13px;">${center.details}</p>
-                    <p style="margin: 0; font-size: 12px;">Contact: ${center.contact}</p>
-                </div>
-            `;
-            
-            marker.bindPopup(popupContent);
+
+        var osmIcon = L.divIcon({
+            html: '<i class="fas fa-map-marker-alt" style="color:#64748b;font-size:20px;"></i>',
+            className: 'relief-marker-icon',
+            iconSize: [30, 30],
+            iconAnchor: [15, 15]
         });
-        
-        // Add a legend to explain the icons
+
         var legend = L.control({position: 'bottomright'});
-        
-        legend.onAdd = function(map) {
+        legend.onAdd = function() {
             var div = L.DomUtil.create('div', 'info legend');
             div.style.backgroundColor = 'var(--bg-white)';
             div.style.color = 'var(--text-dark)';
             div.style.padding = '10px';
             div.style.borderRadius = '5px';
             div.style.boxShadow = 'var(--shadow)';
-            
-            div.innerHTML = '<h4 style="margin-top: 0; margin-bottom: 10px;">Relief Centers</h4>' +
-                            '<div><i class="fas fa-hospital" style="color:#e53e3e;"></i> Hospitals</div>' +
-                            '<div><i class="fas fa-home" style="color:#3182ce;"></i> Shelters</div>' +
-                            '<div><i class="fas fa-utensils" style="color:#38a169;"></i> Food Centers</div>' +
-                            '<div><i class="fas fa-tint" style="color:#4299e1;"></i> Water Centers</div>';
-            
+            div.innerHTML = '<h4 style="margin-top:0; margin-bottom:8px;">Live Public Map</h4>' +
+                '<div><i class="fas fa-exclamation-triangle" style="color:#d97706;"></i> Verified Operations</div>' +
+                '<div><i class="fas fa-hospital" style="color:#e53e3e;"></i> Hospitals</div>' +
+                '<div><i class="fas fa-home" style="color:#3182ce;"></i> Shelters</div>' +
+                '<div><i class="fas fa-campground" style="color:#38a169;"></i> Relief Centres</div>' +
+                '<div><i class="fas fa-map-marker-alt" style="color:#64748b;"></i> Verified OSM Facilities</div>';
             return div;
         };
-        
         legend.addTo(map);
-        
-        // Add CSS for the markers
+
         var style = document.createElement('style');
         style.textContent = `
             .relief-marker-icon {
                 display: flex;
                 justify-content: center;
                 align-items: center;
-                background-color: rgba(255, 255, 255, 0.8);
+                background-color: rgba(255, 255, 255, 0.9);
                 border-radius: 50%;
                 width: 30px !important;
                 height: 30px !important;
-                box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+                box-shadow: 0 0 8px rgba(0, 0, 0, 0.22);
             }
         `;
         document.head.appendChild(style);
-        
-        // Make sure the map displays correctly
-        setTimeout(function() {
-            map.invalidateSize();
-        }, 0);
-        
-        // Dark mode compatibility
+
+        async function loadPublicOverview() {
+            try {
+                const res = await fetch('/api/public/overview', { cache: 'no-store' });
+                if (!res.ok) throw new Error('Failed to fetch live public overview');
+                const data = await res.json();
+
+                // 1. Update live MySQL statistics
+                const st = data.stats || {};
+                const setNum = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = Number(v || 0).toLocaleString(); };
+                setNum('pub-stat-completed', st.completedRequests);
+                setNum('pub-stat-volunteers', st.activeVolunteers);
+                setNum('pub-stat-orgs', st.totalOrganizations);
+                setNum('pub-stat-facilities', (st.totalHospitals || 0) + (st.totalShelters || 0) + (st.totalReliefCenters || 0));
+
+                // 2. Render ONLY Admin-verified operational non-historical alerts
+                const alertsEl = document.getElementById('publicAlertsContainer');
+                const alerts = data.active_alerts || [];
+                if (alertsEl) {
+                    if (alerts.length === 0) {
+                        alertsEl.innerHTML = `
+                            <div class="alert-card" style="border-left-color: var(--primary);">
+                                <div class="alert-header">
+                                    <span class="alert-type" style="color:var(--primary);">Status Clear</span>
+                                    <span class="alert-date">Live DB</span>
+                                </div>
+                                <h3 class="alert-location">No Active Admin-Verified Emergencies</h3>
+                                <p class="alert-message">There are currently no active Admin-verified operational alerts. Historical records and unverified external feeds are excluded from live public alerts.</p>
+                            </div>
+                        `;
+                    } else {
+                        alertsEl.innerHTML = alerts.map(a => `
+                            <div class="alert-card">
+                                <div class="alert-header">
+                                    <span class="alert-type">${escHtml(a.disaster_type || 'Emergency')} · ${escHtml(a.severity || 'HIGH')}</span>
+                                    <span class="alert-date">${a.event_date ? escHtml(String(a.event_date).slice(0, 10)) : 'Verified Active'}</span>
+                                </div>
+                                <h3 class="alert-location">${escHtml(a.title)}</h3>
+                                <p class="alert-message">
+                                    <strong>Area:</strong> ${escHtml(a.location)}<br>
+                                    <strong>Status:</strong> ${escHtml(a.status)} · <strong>Source:</strong> ${escHtml(a.source_name || 'Admin Verified')}
+                                </p>
+                                <div class="alert-action">
+                                    <a href="/requesthelp">Request Assistance &rarr;</a>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                }
+
+                // 3. Render live facilities list (hospitals, shelters, relief centers)
+                const listEl = document.getElementById('publicFacilitiesList');
+                const md = data.map_data || {};
+                const directoryItems = [];
+                (md.hospitals || []).slice(0, 4).forEach(h => {
+                    directoryItems.push(`
+                        <li class="relief-center">
+                            <div class="relief-center-icon">🏥</div>
+                            <div class="relief-center-info">
+                                <h4>${escHtml(h.name)}</h4>
+                                <p>${escHtml(h.location || 'Location pending')}</p>
+                                <p>Beds: ${h.current_occupancy} / ${h.capacity} (${h.occupancy_ratio}% full) · Tel: ${escHtml(h.phone || 'N/A')}</p>
+                            </div>
+                        </li>
+                    `);
+                });
+                (md.shelters || []).slice(0, 4).forEach(s => {
+                    directoryItems.push(`
+                        <li class="relief-center">
+                            <div class="relief-center-icon">🏠</div>
+                            <div class="relief-center-info">
+                                <h4>${escHtml(s.name)}</h4>
+                                <p>${escHtml(s.address || 'Address pending')}</p>
+                                <p>Occupancy: ${s.current_occupancy} / ${s.capacity} (${s.occupancy_ratio}% full) · Tel: ${escHtml(s.phone || 'N/A')}</p>
+                            </div>
+                        </li>
+                    `);
+                });
+                (md.relief_centers || []).slice(0, 3).forEach(c => {
+                    directoryItems.push(`
+                        <li class="relief-center">
+                            <div class="relief-center-icon">⛺</div>
+                            <div class="relief-center-info">
+                                <h4>${escHtml(c.center_name)}</h4>
+                                <p>${escHtml(c.location || 'Location pending')}</p>
+                                <p>${c.shelter_name ? 'Shelter: ' + escHtml(c.shelter_name) : ''}${c.hospital_name ? ' · Hospital: ' + escHtml(c.hospital_name) : ''}</p>
+                            </div>
+                        </li>
+                    `);
+                });
+                if (listEl) {
+                    listEl.innerHTML = directoryItems.length > 0
+                        ? directoryItems.join('')
+                        : '<li class="relief-center"><div class="relief-center-info"><h4>No public relief facilities registered yet.</h4></div></li>';
+                }
+
+                // 4. Refresh live public map markers (ZERO victim PII)
+                publicLayerGroup.clearLayers();
+                const bounds = [];
+                const addPin = (lat, lon, icon, popup) => {
+                    const la = Number(lat), lo = Number(lon);
+                    if (!Number.isFinite(la) || !Number.isFinite(lo)) return;
+                    bounds.push([la, lo]);
+                    L.marker([la, lo], { icon }).bindPopup(popup).addTo(publicLayerGroup);
+                };
+
+                (md.active_operations || []).forEach(o => addPin(o.latitude, o.longitude, opIcon,
+                    `<div style="min-width:190px;"><h4 style="color:#d97706;">${escHtml(o.operation_name)}</h4><p><strong>${escHtml(o.disaster_type)}</strong> · Severity: ${escHtml(o.severity)}</p><p>Districts: ${escHtml(o.affected_districts)}</p></div>`));
+                (md.hospitals || []).forEach(h => addPin(h.latitude, h.longitude, hospitalIcon,
+                    `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(h.name)}</h4><p>${escHtml(h.location)}</p><p>Occupancy: ${h.current_occupancy}/${h.capacity} (${h.occupancy_ratio}% full)</p><p>Contact: ${escHtml(h.phone || 'N/A')}</p></div>`));
+                (md.shelters || []).forEach(s => addPin(s.latitude, s.longitude, shelterIcon,
+                    `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(s.name)}</h4><p>${escHtml(s.address)}</p><p>Occupancy: ${s.current_occupancy}/${s.capacity} (${s.occupancy_ratio}% full)</p><p>Contact: ${escHtml(s.phone || 'N/A')}</p></div>`));
+                (md.relief_centers || []).forEach(c => addPin(c.latitude, c.longitude, centerIcon,
+                    `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(c.center_name)}</h4><p>${escHtml(c.location)}</p></div>`));
+                (md.verified_external_facilities || []).forEach(e => addPin(e.latitude, e.longitude, osmIcon,
+                    `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(e.facility_name)}</h4><p>${escHtml(e.address || e.locality || '')}</p><p><small>Verified OSM (${escHtml(e.source_license || 'ODbL')})</small></p></div>`));
+
+                if (bounds.length > 0) {
+                    map.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
+                }
+            } catch (err) {
+                console.error('Error loading public overview:', err);
+            }
+        }
+
+        loadPublicOverview();
+
+        const refreshBtn = document.getElementById('refreshPublicDataBtn');
+        if (refreshBtn) refreshBtn.addEventListener('click', loadPublicOverview);
+
+        if (window.ReliefXBroadcast) {
+            window.ReliefXBroadcast.onChange(() => loadPublicOverview(), 200);
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) loadPublicOverview();
+        });
+
+        setTimeout(() => map.invalidateSize(), 100);
         document.getElementById('darkModeToggle').addEventListener('click', function() {
-            setTimeout(function() {
-                map.invalidateSize();
-            }, 300);
+            setTimeout(() => map.invalidateSize(), 300);
         });
     });
-        // Run on page load
-        updateAuthLink();
     </script>
     
 </body>

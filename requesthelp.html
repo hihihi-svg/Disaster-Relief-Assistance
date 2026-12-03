@@ -317,6 +317,7 @@
         </div>        
     </div>
 
+    <script src="/js/main.js"></script>
     <script>
         const darkModeToggle = document.getElementById('darkModeToggle');
         const form = document.getElementById('helpRequestForm');
@@ -376,9 +377,11 @@
                 return response.json();
             })
             .then(data => {
+                const keptEmail = formData.email;
                 alert(requestId ? 'Request updated successfully!' : 'Request submitted successfully!');
-                resetForm();
-                loadPreviousRequests(formData.email);
+                resetForm(keptEmail);
+                if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('requests');
+                loadPreviousRequests(keptEmail);
             })
             .catch(error => {
                 console.error('Error:', error);
@@ -391,9 +394,11 @@
             resetForm();
         });
         
-        // Function to reset form and UI state
-        function resetForm() {
+        // Function to reset form and UI state (preserves email so table/delete remain synced)
+        function resetForm(preserveEmail) {
+            const currentEmail = preserveEmail !== undefined ? preserveEmail : document.getElementById('email').value;
             form.reset();
+            if (currentEmail) document.getElementById('email').value = currentEmail;
             form.removeAttribute('data-request-id');
             submitBtn.textContent = 'Submit Request';
             cancelBtn.style.display = 'none';
@@ -410,7 +415,7 @@
                 return;
             }
             
-            fetch(`/get-requests?email=${encodeURIComponent(email)}`)
+            fetch(`/get-requests?email=${encodeURIComponent(email)}`, { cache: 'no-store' })
                 .then(response => {
                     if (!response.ok) {
                         throw new Error('Network response was not ok');
@@ -528,14 +533,16 @@
             fetch(`/delete-request/${requestId}?email=${encodeURIComponent(email)}`, {
                 method: 'DELETE'
             })
-                .then(response => {
+                .then(async response => {
+                    const data = await response.json().catch(() => ({}));
                     if (!response.ok) {
-                        throw new Error('Network response was not ok');
+                        throw new Error(data.error || 'Network response was not ok');
                     }
-                    return response.json();
+                    return data;
                 })
                 .then(data => {
                     alert('Request deleted successfully!');
+                    if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('requests');
                     loadPreviousRequests(email);
                 })
                 .catch(error => {
@@ -551,8 +558,12 @@
         
         // Load resource types and auth profile on page load
         window.onload = function() {
-            // 1. Fetch dynamic resource types from MySQL
-            fetch('/resource-types')
+            // 1. Fetch dynamic resource types from MySQL, then handle ?edit= param if present
+            const urlParams = new URLSearchParams(window.location.search);
+            const editId = urlParams.get('edit');
+            const urlEmail = urlParams.get('email');
+
+            fetch('/resource-types', { cache: 'no-store' })
                 .then(response => response.ok ? response.json() : [])
                 .then(types => {
                     if (Array.isArray(types) && types.length > 0) {
@@ -565,11 +576,21 @@
                             select.appendChild(opt);
                         });
                     }
+                    if (editId) {
+                        window.editRequest(editId);
+                    }
                 })
-                .catch(err => console.warn('Using baseline resource options:', err));
+                .catch(err => {
+                    console.warn('Using baseline resource options:', err);
+                    if (editId) window.editRequest(editId);
+                });
 
-            // 2. Auto-populate from authenticated session
-            fetch('/check-auth')
+            // 2. Auto-populate from authenticated session or URL email
+            if (urlEmail) {
+                document.getElementById('email').value = urlEmail;
+                loadPreviousRequests(urlEmail);
+            }
+            fetch('/check-auth', { cache: 'no-store' })
                 .then(response => response.ok ? response.json() : { loggedIn: false })
                 .then(data => {
                     if (data.loggedIn && data.user) {
@@ -597,6 +618,13 @@
                         loadPreviousRequests(email);
                     }
                 });
+
+            if (window.ReliefXBroadcast) {
+                window.ReliefXBroadcast.onChange(() => {
+                    const email = document.getElementById('email').value;
+                    if (email) loadPreviousRequests(email);
+                }, 200);
+            }
         };
     </script>
 </body>

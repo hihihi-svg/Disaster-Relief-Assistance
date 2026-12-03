@@ -306,18 +306,35 @@
         </div>
     </div>
     
-    <!-- Forgot Password Modal -->
+    <!-- Forgot Password Modal (Validated 2-Step Token Flow) -->
     <div id="forgotPasswordModal" class="modal">
-        <div class="modal-content">
+        <div class="modal-content" style="width:440px; max-width:92%;">
             <span class="close" id="closeForgotPassword">&times;</span>
             <h3>Reset Your Password</h3>
             <form id="forgotPasswordForm">
                 <div class="form-group">
-                    <label for="resetEmail">Email Address</label>
+                    <label for="resetEmail">Step 1 — Registered Email Address</label>
                     <input type="email" id="resetEmail" name="resetEmail" required aria-label="Reset Email">
                 </div>
-                
-                <button type="submit" class="btn">Send Reset Link</button>
+                <button type="submit" class="btn">Generate Reset Token</button>
+            </form>
+
+            <div id="resetTokenDisplay" style="display:none; margin-top:14px; padding:10px; background:#eff6ff; border:1px solid #93c5fd; border-radius:6px; font-size:13px; word-break:break-all;"></div>
+
+            <form id="confirmResetForm" style="margin-top:16px; padding-top:16px; border-top:1px solid #e5e7eb;">
+                <div class="form-group">
+                    <label for="resetTokenInput">Step 2 — Reset Token</label>
+                    <input type="text" id="resetTokenInput" placeholder="Paste reset token" required aria-label="Reset Token">
+                </div>
+                <div class="form-group">
+                    <label for="newResetPassword">New Password (min 8 characters)</label>
+                    <input type="password" id="newResetPassword" minlength="8" required aria-label="New Password">
+                </div>
+                <div class="form-group">
+                    <label for="confirmNewResetPassword">Confirm New Password</label>
+                    <input type="password" id="confirmNewResetPassword" minlength="8" required aria-label="Confirm New Password">
+                </div>
+                <button type="submit" class="btn">Confirm Password Reset</button>
             </form>
         </div>
     </div>
@@ -426,30 +443,71 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     }
 });
 
-// Forgot password form
+// Forgot password form (Step 1: request validated token)
 document.getElementById('forgotPasswordForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const email = document.getElementById('resetEmail').value;
+    const email = document.getElementById('resetEmail').value.trim();
+    const tokenDisplay = document.getElementById('resetTokenDisplay');
     
     try {
         const response = await fetch('/reset-password', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email }),
         });
-        
+        const data = await response.json().catch(() => ({}));
         if (response.ok) {
-            alert(`Password reset link sent to ${email}`);
-            forgotPasswordModal.style.display = 'none';
+            tokenDisplay.style.display = 'block';
+            if (data.resetToken) {
+                tokenDisplay.innerHTML = `<strong>${data.message}</strong><br><br>Token (valid ${data.expiresInMinutes || 15} min): <code>${data.resetToken}</code>`;
+                document.getElementById('resetTokenInput').value = data.resetToken;
+            } else {
+                tokenDisplay.textContent = data.message || 'If your email exists in our database, a reset token has been generated.';
+            }
         } else {
-            const errMsg = await response.text();
-            alert("Password reset failed: " + errMsg);
+            alert("Password reset failed: " + (data.error || 'Invalid request'));
         }
     } catch (error) {
         console.error("Error requesting password reset:", error);
         alert("Something went wrong. Please try again.");
+    }
+});
+
+// Confirm password reset form (Step 2: verify token & update bcrypt password)
+document.getElementById('confirmResetForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const token = document.getElementById('resetTokenInput').value.trim();
+    const newPassword = document.getElementById('newResetPassword').value;
+    const confirmNew = document.getElementById('confirmNewResetPassword').value;
+
+    if (newPassword.length < 8) {
+        alert('Password must be at least 8 characters long.');
+        return;
+    }
+    if (newPassword !== confirmNew) {
+        alert('Passwords do not match.');
+        return;
+    }
+
+    try {
+        const response = await fetch('/reset-password/confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token, newPassword }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.ok) {
+            alert(data.message || 'Password reset successful! You can now log in.');
+            forgotPasswordModal.style.display = 'none';
+            document.getElementById('forgotPasswordForm').reset();
+            document.getElementById('confirmResetForm').reset();
+            document.getElementById('resetTokenDisplay').style.display = 'none';
+        } else {
+            alert('Reset confirmation failed: ' + (data.error || 'Invalid or expired token'));
+        }
+    } catch (error) {
+        console.error('Error confirming password reset:', error);
+        alert('Something went wrong. Please try again.');
     }
 });
 

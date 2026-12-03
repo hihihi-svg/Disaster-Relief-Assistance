@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReliefX — Volunteer Portal</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a56db;
+            --primary-dark: #1e429f;
+            --secondary: #059669;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; }
+        header {
+            background: var(--primary);
+            color: #fff;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+        }
+        header nav { display: flex; gap: 1rem; align-items: center; }
+        header a { color: #fff; text-decoration: none; font-weight: 500; padding: 0.45rem 0.85rem; border-radius: 4px; }
+        header a:hover { background: rgba(255,255,255,0.14); }
+        .container { max-width: 1180px; margin: 2rem auto; padding: 0 1.25rem; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .card h2 { color: var(--primary); margin-bottom: 1rem; font-size: 1.35rem; }
+        .profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+        .profile-item { background: #f9fafb; border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem; }
+        .profile-item small { color: var(--muted); display: block; margin-bottom: 4px; }
+        .status-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+        .status-form label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+        select, input[type="text"] {
+            padding: 0.55rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.92rem;
+            background: #fff;
+        }
+        .btn {
+            padding: 0.55rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.88rem;
+            color: #fff;
+            background: var(--primary);
+        }
+        .btn:hover { background: var(--primary-dark); }
+        .btn-success { background: var(--secondary); }
+        .btn-warning { background: var(--warning); }
+        table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+        th, td { padding: 0.8rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+        th { background: #f8fafc; font-weight: 600; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+        .badge-pending { background: #fef3c7; color: #92400e; }
+        .badge-processing { background: #dbeafe; color: #1e40af; }
+        .badge-completed { background: #d1fae5; color: #065f46; }
+        .badge-critical { background: #fee2e2; color: #991b1b; }
+        .badge-high { background: #ffedd5; color: #9a3412; }
+        .badge-medium { background: #e0f2fe; color: #075985; }
+        .badge-low { background: #f3f4f6; color: #374151; }
+        .alert { padding: 0.85rem 1rem; border-radius: 6px; margin-bottom: 1rem; display: none; }
+        .alert-success { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+        .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    </style>
+</head>
+<body>
+    <header>
+        <div><strong><i class="fas fa-people-carry"></i> ReliefX Volunteer Portal</strong></div>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/requesthelp">Request Help</a>
+            <a href="/volunteer">Register / Donate</a>
+            <a href="/dashboard" id="adminLink" style="display:none;">Admin Dashboard</a>
+            <a href="#" id="logoutLink">Logout</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div id="alertBox" class="alert"></div>
+
+        <div class="card" id="profileCard">
+            <h2>My Responder Profile</h2>
+            <div id="profileContent">Loading volunteer profile...</div>
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                <h2 style="margin-bottom:0;">Assigned Emergency Requests</h2>
+                <button class="btn" id="refreshBtn"><i class="fas fa-sync-alt"></i> Refresh</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Req #</th>
+                            <th>Victim &amp; Location</th>
+                            <th>Resource &amp; Qty</th>
+                            <th>Priority</th>
+                            <th>Current Status</th>
+                            <th>Dispatch Notes</th>
+                            <th>Update Task Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="assignmentsBody">
+                        <tr><td colspan="7" style="text-align:center;">Loading assigned requests...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Assigned Relief Operations</h2>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Op #</th>
+                            <th>Operation &amp; Event</th>
+                            <th>Affected Districts</th>
+                            <th>Severity</th>
+                            <th>Operation Status</th>
+                            <th>Role Note</th>
+                        </tr>
+                    </thead>
+                    <tbody id="opAssignmentsBody">
+                        <tr><td colspan="6" style="text-align:center;">Loading assigned operations...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/main.js"></script>
+    <script>
+        function showAlert(msg, type = 'success') {
+            const box = document.getElementById('alertBox');
+            box.textContent = msg;
+            box.className = 'alert alert-' + type;
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 4000);
+        }
+
+        async function loadVolunteerPortal() {
+            try {
+                const res = await fetch('/api/volunteer/me', { cache: 'no-store' });
+                if (res.status === 401) {
+                    window.location.href = '/login';
+                    return;
+                }
+                const data = await res.json();
+                if (!res.ok) {
+                    document.getElementById('profileContent').innerHTML = `
+                        <p style="color:#991b1b; margin-bottom:10px;">${data.error || 'Volunteer registration required to access responder assignments.'}</p>
+                        <a href="/volunteer?section=volunteerForm" class="btn" style="text-decoration:none; display:inline-block;">Register as Volunteer</a>
+                    `;
+                    document.getElementById('assignmentsBody').innerHTML = '<tr><td colspan="7" style="text-align:center;">No volunteer profile linked to this account yet.</td></tr>';
+                    return;
+                }
+
+                if (data.user && data.user.role === 'Admin') {
+                    document.getElementById('adminLink').style.display = 'inline-block';
+                }
+
+                const v = data.volunteer;
+                if (v) {
+                    document.getElementById('profileContent').innerHTML = `
+                        <div class="profile-grid">
+                            <div class="profile-item"><small>Responder Name</small><strong>${data.user.name}</strong> (${data.user.email})</div>
+                            <div class="profile-item"><small>Organization</small><strong>${v.organization_name || 'Independent'}</strong></div>
+                            <div class="profile-item"><small>Skills (1NF Catalog)</small><strong>${v.skills || 'General Support'}</strong></div>
+                            <div class="profile-item"><small>Service Area</small><strong>${v.vol_area || 'General District'}</strong></div>
+                            <div class="profile-item"><small>Current Availability &amp; Status</small><strong>${v.availability} · ${v.status}</strong></div>
+                        </div>
+                        <form id="selfStatusForm" class="status-form">
+                            <div>
+                                <label for="volAvailability">Availability</label>
+                                <select id="volAvailability" required>
+                                    <option value="Full-time" ${v.availability === 'Full-time' ? 'selected' : ''}>Full-time</option>
+                                    <option value="Part-time" ${v.availability === 'Part-time' ? 'selected' : ''}>Part-time</option>
+                                    <option value="Weekends only" ${v.availability === 'Weekends only' ? 'selected' : ''}>Weekends only</option>
+                                    <option value="On-call" ${v.availability === 'On-call' ? 'selected' : ''}>On-call</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="volStatus">Responder Status</label>
+                                <select id="volStatus" required>
+                                    <option value="Active" ${v.status === 'Active' ? 'selected' : ''}>Active</option>
+                                    <option value="Currently on mission" ${v.status === 'Currently on mission' ? 'selected' : ''}>Currently on mission</option>
+                                    <option value="Inactive" ${v.status === 'Inactive' ? 'selected' : ''}>Inactive</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn">Update My Availability</button>
+                        </form>
+                    `;
+
+                    document.getElementById('selfStatusForm').addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const availability = document.getElementById('volAvailability').value;
+                        const status = document.getElementById('volStatus').value;
+                        const upd = await fetch('/api/volunteer/me/status', {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ availability, status })
+                        });
+                        const updData = await upd.json().catch(() => ({}));
+                        if (upd.ok) {
+                            showAlert(updData.message || 'Availability updated');
+                            if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('volunteers');
+                            loadVolunteerPortal();
+                        } else {
+                            showAlert(updData.error || 'Failed to update status', 'error');
+                        }
+                    });
+                } else {
+                    document.getElementById('profileContent').innerHTML = `
+                        <p>Signed in as <strong>${data.user.name}</strong> (${data.user.role}). Showing active volunteer task assignments.</p>
+                    `;
+                }
+
+                const tbody = document.getElementById('assignmentsBody');
+                const assignments = data.assignments || [];
+                if (assignments.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No emergency requests are currently assigned to you.</td></tr>';
+                } else {
+                    tbody.innerHTML = assignments.map(a => {
+                        const statusCls = 'badge-' + (a.status || 'pending').toLowerCase();
+                        const prioCls = 'badge-' + (a.priority || 'medium').toLowerCase();
+                        const isDone = a.status === 'Completed';
+                        return `
+                            <tr>
+                                <td><strong>#${a.request_id}</strong></td>
+                                <td><strong>${a.victim_name}</strong><br><small style="color:var(--muted);">${a.location || 'N/A'}</small></td>
+                                <td>${a.quantity} × ${a.resource_name}</td>
+                                <td><span class="badge ${prioCls}">${a.priority}</span></td>
+                                <td><span class="badge ${statusCls}">${a.status}</span></td>
+                                <td>${a.assignment_notes || a.additional_notes || '-'}</td>
+                                <td class="actions-cell">
+                                    ${isDone ? '<small style="color:var(--secondary); font-weight:600;">Completed</small>' : `
+                                        <input type="text" id="note-${a.request_id}" placeholder="Field update note..." style="width:155px; padding:4px 6px; font-size:0.82rem;">
+                                        ${a.status !== 'Processing' ? `<button class="btn btn-warning" style="padding:5px 9px; font-size:0.8rem;" onclick="updateTaskStatus(${a.request_id}, 'Processing')">In Progress</button>` : ''}
+                                        <button class="btn btn-success" style="padding:5px 9px; font-size:0.8rem;" onclick="updateTaskStatus(${a.request_id}, 'Completed')">Complete</button>
+                                    `}
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                const opBody = document.getElementById('opAssignmentsBody');
+                const opAssignments = data.operation_assignments || [];
+                if (opBody) {
+                    if (opAssignments.length === 0) {
+                        opBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No relief operations are currently assigned to you.</td></tr>';
+                    } else {
+                        opBody.innerHTML = opAssignments.map(op => {
+                            const sevCls = 'badge-' + (op.severity || 'high').toLowerCase();
+                            const stCls = op.operation_status === 'Closed' ? 'badge-completed' : 'badge-processing';
+                            return `
+                                <tr>
+                                    <td><strong>#${op.operation_id}</strong></td>
+                                    <td><strong>${op.operation_name}</strong><br><small style="color:var(--muted);">${op.event_title || ''} (${op.disaster_type || ''})</small></td>
+                                    <td>${op.affected_districts || 'N/A'}</td>
+                                    <td><span class="badge ${sevCls}">${op.severity}</span></td>
+                                    <td><span class="badge ${stCls}">${op.operation_status}</span></td>
+                                    <td>${op.role_note || 'Field Responder'}</td>
+                                </tr>
+                            `;
+                        }).join('');
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                showAlert('Error loading volunteer portal data', 'error');
+            }
+        }
+
+        window.updateTaskStatus = async function(requestId, status) {
+            const noteEl = document.getElementById('note-' + requestId);
+            const notes = noteEl ? noteEl.value.trim() : '';
+            try {
+                const res = await fetch(`/api/volunteer/assignments/${requestId}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status, notes })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    showAlert(data.message || `Request #${requestId} updated to ${status}`);
+                    if (window.ReliefXBroadcast) {
+                        window.ReliefXBroadcast.emit('requests');
+                        window.ReliefXBroadcast.emit('volunteers');
+                    }
+                    loadVolunteerPortal();
+                } else {
+                    showAlert(data.error || 'Failed to update task status', 'error');
+                }
+            } catch (e) {
+                showAlert('Network error updating task status', 'error');
+            }
+        };
+
+        document.getElementById('refreshBtn').addEventListener('click', loadVolunteerPortal);
+        document.getElementById('logoutLink').addEventListener('click', async (e) => {
+            e.preventDefault();
+            await fetch('/logout', { method: 'POST' });
+            window.location.href = '/';
+        });
+
+        if (window.ReliefXBroadcast) {
+            window.ReliefXBroadcast.onChange(() => loadVolunteerPortal(), 200);
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) loadVolunteerPortal();
+        });
+
+        loadVolunteerPortal();
+    </script>
+</body>
+</html>

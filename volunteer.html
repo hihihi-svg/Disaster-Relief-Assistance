@@ -351,6 +351,7 @@
         </div>
         <nav>
             <a href="/" id="homeLink"><i class="fas fa-home"></i> Home</a>
+            <a href="/volunteer-portal"><i class="fas fa-tasks"></i> Volunteer Portal</a>
             <a href="#" id="statusLink"><i class="fas fa-exchange-alt"></i> Change Status</a>
             <div class="toggle-container">
                 <div class="toggle" id="darkModeToggle"></div>
@@ -500,25 +501,26 @@
                     <div class="form-group">
                         <label for="donation_type">Donation Type*</label>
                         <select id="donation_type" name="donation_type" required>
-                            <option value="">-- Select Resource --</option>
-                            <option value="1">Water</option>
-                            <option value="2">Food</option>
-                            <option value="3">Medicine</option>
-                            <option value="4">Clothing</option>
-                            <option value="5">Shelter</option>
-                            <option value="6">First Aid Kit</option>
+                            <option value="">-- Select Donation Type --</option>
+                            <option value="MONEY">Monetary Donation (MONEY)</option>
+                            <option value="WATER">Water</option>
+                            <option value="FOOD">Food</option>
+                            <option value="MEDICINE">Medicine</option>
+                            <option value="CLOTHING">Clothing</option>
+                            <option value="SHELTER">Shelter</option>
+                            <option value="FIRST AID KIT">First Aid Kit</option>
                         </select>
                     </div>
 
                     <div class="form-group" id="amountGroup">
                         <label for="amount">Amount ($)</label>
-                        <input type="number" id="amount" name="amount" step="0.01" min="0">
+                        <input type="number" id="amount" name="amount" step="1" min="0" value="0">
                         <p class="info-text">For monetary donations</p>
                     </div>
 
                     <div class="form-group" id="quantityGroup">
-                        <label for="quantity">Quantity*</label>
-                        <input type="number" id="quantity" name="quantity" min="0" required>
+                        <label for="quantity">Quantity</label>
+                        <input type="number" id="quantity" name="quantity" min="0" value="0">
                         <p class="info-text">For non-monetary donations</p>
                     </div>
 
@@ -530,8 +532,8 @@
                     <div class="form-group">
                         <label for="donation_status">Status*</label>
                         <select id="donation_status" name="status" required>
-                            <option value="received">Sent</option>
-                            <option value="processed">Processed</option>
+                            <option value="Sent">Sent</option>
+                            <option value="Processed">Processed</option>
                         </select>
                     </div>
 
@@ -654,8 +656,10 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="veh_org_id">Organization</label>
-                        <input type="text" name="veh_org_id" id="veh_org_id">
+                        <label for="veh_org_id">Organization (Optional)</label>
+                        <select name="veh_org_id" id="veh_org_id">
+                            <option value="">Independent</option>
+                        </select>
                         <p class="info-text">Organization that owns or operates this vehicle</p>
                     </div>
 
@@ -819,9 +823,29 @@
         <p>&copy; 2025 Disaster Relief Assistance Portal. All rights reserved.</p>
     </footer>
 
+<script src="/js/main.js"></script>
 <script>
     // DOM Elements and Event Listeners
     document.addEventListener('DOMContentLoaded', function() {
+        // Populate live organizations dropdown for vehicle registration from MySQL
+        async function loadPublicOrgsForVehicle() {
+            const sel = document.getElementById('veh_org_id');
+            if (!sel) return;
+            try {
+                const res = await fetch('/api/public/organizations', { cache: 'no-store' });
+                const orgs = res.ok ? await res.json() : [];
+                const cur = sel.value;
+                sel.innerHTML = '<option value="">Independent</option>' +
+                    orgs.map(o => `<option value="${o.organization_id}">${o.organization_name} (${o.organization_type})</option>`).join('');
+                if (cur) sel.value = cur;
+            } catch (e) {}
+        }
+        loadPublicOrgsForVehicle();
+        if (window.ReliefXBroadcast) {
+            window.ReliefXBroadcast.onChange((p) => {
+                if (!p || p.scope === 'organizations' || p.scope === 'all') loadPublicOrgsForVehicle();
+            }, 250);
+        }
         // Role selector functionality
         const roleCards = document.querySelectorAll('.role-card');
         roleCards.forEach(card => {
@@ -830,6 +854,12 @@
                 showForm(formId);
             });
         });
+
+        // Support deep linking e.g. /volunteer?section=donationForm
+        const urlSection = new URLSearchParams(window.location.search).get('section');
+        if (urlSection && document.getElementById(urlSection)) {
+            showForm(urlSection);
+        }
     
         // Form submission handlers
         if (document.getElementById('orgForm')) {
@@ -974,6 +1004,7 @@
         })
         .then(data => {
             alert('Organization registered successfully!');
+            if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('organizations');
             e.target.reset();
             showRoleSelector();
         })
@@ -1035,6 +1066,7 @@
         })
         .then(data => {
             alert('Donation submitted successfully!');
+            if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('donations');
             e.target.reset();
             showRoleSelector();
         })
@@ -1124,6 +1156,7 @@
                 })
                 .then(data => {
                     alert('Volunteer registered successfully!');
+                    if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('volunteers');
                     e.target.reset();
                     showRoleSelector();
                 })
@@ -1231,6 +1264,7 @@
             .then(data => {
                 console.log('Success:', data);
                 alert('Vehicle registered successfully!');
+                if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('vehicles');
                 e.target.reset();
                 showRoleSelector();
             })
@@ -1414,6 +1448,7 @@
             })
             .then(data => {
                 alert('Volunteer record deleted successfully!');
+                if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('volunteers');
                 // Refresh the status check results
                 document.getElementById('checkStatusForm').dispatchEvent(new Event('submit'));
             })
@@ -1461,6 +1496,7 @@
         .then(data => {
             document.getElementById('editVolunteerModal').style.display = 'none';
             alert('Volunteer record updated successfully!');
+            if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('volunteers');
             // Refresh the status check results
             document.getElementById('checkStatusForm').dispatchEvent(new Event('submit'));
         })
@@ -1492,6 +1528,7 @@
             })
             .then(data => {
                 alert('Vehicle record deleted successfully!');
+                if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('vehicles');
                 // Refresh the status check results
                 document.getElementById('checkStatusForm').dispatchEvent(new Event('submit'));
             })
@@ -1538,6 +1575,7 @@
         .then(data => {
             document.getElementById('editVehicleModal').style.display = 'none';
             alert('Vehicle record updated successfully!');
+            if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('vehicles');
             // Refresh the status check results
             document.getElementById('checkStatusForm').dispatchEvent(new Event('submit'));
         })

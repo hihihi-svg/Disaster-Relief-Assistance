@@ -219,7 +219,8 @@ const mockDb = {
 
         // 12. Generic UPDATE donations
         if (queryStr.includes('UPDATE donations SET status = ?')) {
-            const [status, id] = params;
+            const status = params[0];
+            const id = params[params.length - 1];
             const d = memoryDb.donations.find(item => item.donation_id === parseInt(id, 10));
             if (d) d.status = status;
             return [{ affectedRows: d ? 1 : 0 }];

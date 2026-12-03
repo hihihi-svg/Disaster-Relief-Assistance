@@ -269,9 +269,18 @@
                     </tr>
                 </tbody>
             </table>
+        </div>
+
+        <div class="card" id="historyCard" style="display: none;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 id="historyTitle">Request Status History</h2>
+                <button type="button" class="btn" style="padding:6px 12px; font-size:14px;" onclick="document.getElementById('historyCard').style.display='none'">Close</button>
+            </div>
+            <div id="historyTimeline" style="margin-top:12px;"></div>
         </div>        
     </div>
 
+    <script src="/js/main.js"></script>
     <script>
         const darkModeToggle = document.getElementById('darkModeToggle');
         const checkStatusForm = document.getElementById('checkStatusForm');
@@ -309,7 +318,7 @@
         
         // Function to load user requests
         function loadUserRequests(email) {
-            fetch(`/get-requests?email=${encodeURIComponent(email)}`)
+            fetch(`/get-requests?email=${encodeURIComponent(email)}`, { cache: 'no-store' })
                 .then(response => {
                     if (!response.ok) {
                         throw new Error('Network response was not ok');
@@ -373,6 +382,7 @@
                             <td style="padding: 10px; border-bottom: 1px solid var(--border-color); text-transform: capitalize; ${priorityStyle}">${request.priority}</td>
                             <td style="padding: 10px; border-bottom: 1px solid var(--border-color);">${formattedDate}</td>
                             <td style="padding: 10px; border-bottom: 1px solid var(--border-color);">
+                                <button class="edit-btn" onclick="viewHistory(${request.request_id})">History</button>
                                 <button class="edit-btn" onclick="editRequest(${request.request_id})">Edit</button>
                                 <button class="delete-btn" onclick="deleteRequest(${request.request_id})">Delete</button>
                             </td>
@@ -387,6 +397,45 @@
                 });
         }
         
+        // Function to view request status history
+        window.viewHistory = function(requestId) {
+            const email = document.getElementById('userEmail').value;
+            const historyCard = document.getElementById('historyCard');
+            const historyTitle = document.getElementById('historyTitle');
+            const timeline = document.getElementById('historyTimeline');
+
+            historyTitle.textContent = `Status History — Request #${requestId}`;
+            timeline.innerHTML = '<p>Loading history...</p>';
+            historyCard.style.display = 'block';
+
+            fetch(`/request-history/${requestId}?email=${encodeURIComponent(email)}`, { cache: 'no-store' })
+                .then(async res => {
+                    const data = await res.json().catch(() => []);
+                    if (!res.ok) throw new Error(data.error || 'Could not load history');
+                    return data;
+                })
+                .then(items => {
+                    if (!Array.isArray(items) || items.length === 0) {
+                        timeline.innerHTML = '<p>No status transitions recorded yet.</p>';
+                        return;
+                    }
+                    timeline.innerHTML = items.map(h => `
+                        <div style="border-left:3px solid var(--primary-color); padding:8px 12px; margin-bottom:10px; background:var(--bg-color); border-radius:0 4px 4px 0;">
+                            <div style="display:flex; justify-content:space-between; font-weight:600;">
+                                <span>${h.old_status ? h.old_status + ' &rarr; ' : ''}${h.new_status}</span>
+                                <small style="font-weight:400;">${new Date(h.changed_at).toLocaleString()}</small>
+                            </div>
+                            <div style="margin-top:4px;">${h.notes || 'Status updated'}</div>
+                            <small>Updated by: ${h.changed_by_name || 'System'}</small>
+                        </div>
+                    `).join('');
+                    historyCard.scrollIntoView({ behavior: 'smooth' });
+                })
+                .catch(err => {
+                    timeline.innerHTML = `<p style="color:#e74c3c;">${err.message}</p>`;
+                });
+        };
+
         // Function to edit a request
         window.editRequest = function(requestId) {
             window.location.href = `/requesthelp?edit=${requestId}`;
@@ -412,6 +461,7 @@
                 })
                 .then(data => {
                     alert('Request deleted successfully!');
+                    if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('requests');
                     loadUserRequests(email);
                 })
                 .catch(error => {
@@ -420,7 +470,7 @@
                 });
         };
         
-        // Check if edit mode is requested from URL params
+        // Check if edit mode or logged-in user session exists on page load
         window.onload = function() {
             const urlParams = new URLSearchParams(window.location.search);
             const requestId = urlParams.get('edit');
@@ -429,7 +479,7 @@
                 // We need to get the email first to access the request
                 const email = prompt('Please enter your email to edit this request:');
                 if (email) {
-                    fetch(`/get-request/${requestId}`)
+                    fetch(`/get-request/${requestId}`, { cache: 'no-store' })
                         .then(response => response.json())
                         .then(request => {
                             if (request.email === email) {
@@ -443,7 +493,31 @@
                             alert('Error fetching request details.');
                         });
                 }
+            } else {
+                // Auto-populate logged-in user email and load live status
+                fetch('/check-auth', { cache: 'no-store' })
+                    .then(r => r.ok ? r.json() : { loggedIn: false })
+                    .then(data => {
+                        if (data.loggedIn && data.user && data.user.email) {
+                            const inp = document.getElementById('userEmail');
+                            if (inp && !inp.value) {
+                                inp.value = data.user.email;
+                                loadUserRequests(data.user.email);
+                            }
+                        }
+                    }).catch(() => {});
             }
+
+            if (window.ReliefXBroadcast) {
+                window.ReliefXBroadcast.onChange(() => {
+                    const email = document.getElementById('userEmail').value;
+                    if (email) loadUserRequests(email);
+                }, 200);
+            }
+            document.addEventListener('visibilitychange', () => {
+                const email = document.getElementById('userEmail').value;
+                if (!document.hidden && email) loadUserRequests(email);
+            });
         };
     </script>
 </body>
