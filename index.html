@@ -657,24 +657,74 @@
         </div>
     </section>
 
-    <section class="alerts-section">
+    <section class="alerts-section" id="emergency-intake-section" style="padding: 3.5rem 0; background: #ffffff;">
         <div class="container">
-            <div class="section-title">
-                <h2>Active Verified Disaster Operations &amp; Alerts</h2>
-                <p>Live Admin-verified operational alerts synchronized from MySQL. Historical archives and unverified external records are excluded from live emergencies. <em>(Academic prototype — not an official government emergency response system.)</em></p>
-                <div style="margin-top:0.75rem;">
-                    <button type="button" id="refreshPublicDataBtn" class="btn btn-primary" style="padding:0.45rem 1rem; font-size:0.88rem;">
-                        <i class="fas fa-sync-alt"></i> Refresh Live Data
-                    </button>
-                </div>
+            <div class="section-title" style="margin-bottom: 1.75rem;">
+                <h2>Report an Emergency &amp; Book Relief Assistance</h2>
+                <p>Describe your grievance, situation, or everything you need in one place — or upload / record an audio message. Our coordinator AI extracts location, supplies, medical, shelter, and volunteer needs automatically.</p>
             </div>
-            <div class="alerts-container" id="publicAlertsContainer">
-                <div class="alert-card">
-                    <div class="alert-header">
-                        <span class="alert-type">Loading live alerts...</span>
+
+            <div style="max-width: 860px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.75rem; box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);">
+                <form id="publicEmergencyIntakeForm">
+                    <div style="margin-bottom: 1rem;">
+                        <label for="public-emergency-desc" style="display:block; font-weight:600; margin-bottom:0.45rem; color:#0f172a;">
+                            Emergency Description, Grievance &amp; Relief Demands
+                        </label>
+                        <textarea
+                            id="public-emergency-desc"
+                            rows="4"
+                            placeholder="Example: Severe flooding in Madikeri, Kodagu (12.4244, 75.7382). Around 30 people are stranded. We urgently need 50 food packets, 100 water bottles, first aid medicine, shelter supplies, an ambulance, and rescue volunteers..."
+                            style="width:100%; padding:0.85rem 1rem; border:1px solid #cbd5e1; border-radius:10px; font-size:0.96rem; font-family:inherit; resize:vertical; background:#ffffff; color:#0f172a;"
+                        ></textarea>
                     </div>
-                    <p class="alert-message">Fetching verified operational alerts from database...</p>
-                </div>
+
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.85rem; margin-bottom:1rem;">
+                        <div>
+                            <label for="public-reporter-name" style="display:block; font-size:0.86rem; font-weight:600; margin-bottom:0.3rem; color:#334155;">Your Name (Optional)</label>
+                            <input type="text" id="public-reporter-name" placeholder="Full name" style="width:100%; padding:0.65rem 0.85rem; border:1px solid #cbd5e1; border-radius:8px; font-size:0.92rem; background:#ffffff; color:#0f172a;">
+                        </div>
+                        <div>
+                            <label for="public-reporter-contact" style="display:block; font-size:0.86rem; font-weight:600; margin-bottom:0.3rem; color:#334155;">Phone / Contact (Optional)</label>
+                            <input type="text" id="public-reporter-contact" placeholder="+91-XXXXXXXXXX or email" style="width:100%; padding:0.65rem 0.85rem; border:1px solid #cbd5e1; border-radius:8px; font-size:0.92rem; background:#ffffff; color:#0f172a;">
+                        </div>
+                        <div>
+                            <label for="public-reporter-location" style="display:block; font-size:0.86rem; font-weight:600; margin-bottom:0.3rem; color:#334155;">Location / Locality / District</label>
+                            <input type="text" id="public-reporter-location" placeholder="e.g., Madikeri, Kodagu" style="width:100%; padding:0.65rem 0.85rem; border:1px solid #cbd5e1; border-radius:8px; font-size:0.92rem; background:#ffffff; color:#0f172a;">
+                        </div>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.85rem; padding:0.9rem 1rem; border:1px dashed #cbd5e1; border-radius:10px; background:#f8fafc; margin-bottom:1rem;">
+                        <div style="flex:1; min-width:240px;">
+                            <label for="public-audio-file" style="display:block; font-size:0.86rem; font-weight:600; color:#0f172a; margin-bottom:0.25rem;">
+                                <i class="fas fa-microphone" style="color:#0284c7;"></i> Attach or Record Audio Message (Optional)
+                            </label>
+                            <input type="file" id="public-audio-file" accept=".wav,.mp3,.m4a,.ogg,.webm,audio/*" style="font-size:0.84rem; max-width:100%;">
+                            <div id="public-audio-status" style="font-size:0.8rem; color:#475569; margin-top:0.25rem;">Supports WAV, MP3, M4A, OGG, WEBM (up to 15 MB) — transcribed locally offline.</div>
+                        </div>
+                        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+                            <button type="button" id="public-record-audio-btn" class="btn btn-outline" style="padding:0.5rem 0.9rem; font-size:0.84rem; color:#0f172a; border-color:#cbd5e1; background:#ffffff;">
+                                <i class="fas fa-circle" style="color:#dc2626;"></i> Record Voice
+                            </button>
+                            <button type="button" id="public-use-gps-btn" class="btn btn-outline" title="Use only if you are physically at the emergency site" style="padding:0.5rem 0.9rem; font-size:0.84rem; color:#0f172a; border-color:#cbd5e1; background:#ffffff;">
+                                <i class="fas fa-location-arrow" style="color:#0284c7;"></i> Use My GPS
+                            </button>
+                            <button type="button" id="public-clear-gps-btn" class="btn btn-outline" style="display:none; padding:0.5rem 0.75rem; font-size:0.8rem; color:#dc2626; border-color:#fecaca; background:#ffffff;">
+                                Clear GPS
+                            </button>
+                        </div>
+                        <input type="hidden" id="public-lat">
+                        <input type="hidden" id="public-lon">
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
+                        <span id="public-gps-label" style="font-size:0.82rem; color:#64748b;">You can also include GPS coordinates directly inside your message (e.g., 12.4244, 75.7382).</span>
+                        <button type="submit" id="public-submit-emergency-btn" class="btn btn-primary" style="padding:0.72rem 1.4rem; font-size:0.95rem; font-weight:600;">
+                            <i class="fas fa-paper-plane"></i> Submit &amp; Book Assistance
+                        </button>
+                    </div>
+                </form>
+
+                <div id="public-intake-result" style="display:none; margin-top:1.1rem; padding:1rem 1.15rem; border-radius:10px; border:1px solid #cbd5e1; background:#ffffff; font-size:0.9rem;"></div>
             </div>
         </div>
     </section>
@@ -1005,40 +1055,7 @@
                 setNum('pub-stat-orgs', st.totalOrganizations);
                 setNum('pub-stat-facilities', (st.totalHospitals || 0) + (st.totalShelters || 0) + (st.totalReliefCenters || 0));
 
-                // 2. Render ONLY Admin-verified operational non-historical alerts
-                const alertsEl = document.getElementById('publicAlertsContainer');
-                const alerts = data.active_alerts || [];
-                if (alertsEl) {
-                    if (alerts.length === 0) {
-                        alertsEl.innerHTML = `
-                            <div class="alert-card" style="border-left-color: var(--primary);">
-                                <div class="alert-header">
-                                    <span class="alert-type" style="color:var(--primary);">Status Clear</span>
-                                    <span class="alert-date">Live DB</span>
-                                </div>
-                                <h3 class="alert-location">No Active Admin-Verified Emergencies</h3>
-                                <p class="alert-message">There are currently no active Admin-verified operational alerts. Historical records and unverified external feeds are excluded from live public alerts.</p>
-                            </div>
-                        `;
-                    } else {
-                        alertsEl.innerHTML = alerts.map(a => `
-                            <div class="alert-card">
-                                <div class="alert-header">
-                                    <span class="alert-type">${escHtml(a.disaster_type || 'Emergency')} · ${escHtml(a.severity || 'HIGH')}</span>
-                                    <span class="alert-date">${a.event_date ? escHtml(String(a.event_date).slice(0, 10)) : 'Verified Active'}</span>
-                                </div>
-                                <h3 class="alert-location">${escHtml(a.title)}</h3>
-                                <p class="alert-message">
-                                    <strong>Area:</strong> ${escHtml(a.location)}<br>
-                                    <strong>Status:</strong> ${escHtml(a.status)} · <strong>Source:</strong> ${escHtml(a.source_name || 'Admin Verified')}
-                                </p>
-                                <div class="alert-action">
-                                    <a href="/requesthelp">Request Assistance &rarr;</a>
-                                </div>
-                            </div>
-                        `).join('');
-                    }
-                }
+                // 2. Public emergency text/audio intake section replaces static alert banner on homepage
 
                 // 3 & 4. Sync Live Public Map markers AND Live Relief Facilities Directory strictly to mapped (geocoded) facilities
                 // (ZERO victim PII; strictly exclude null/empty coords to avoid Null Island 0,0)
@@ -1172,8 +1189,195 @@
 
         loadPublicOverview();
 
-        const refreshBtn = document.getElementById('refreshPublicDataBtn');
-        if (refreshBtn) refreshBtn.addEventListener('click', loadPublicOverview);
+        // Unified Public Emergency Intake (Text + Audio Upload / Voice Recording -> /api/emergency-reports)
+        const intakeForm = document.getElementById('publicEmergencyIntakeForm');
+        const audioInput = document.getElementById('public-audio-file');
+        const audioStatusEl = document.getElementById('public-audio-status');
+        const recordBtn = document.getElementById('public-record-audio-btn');
+        const gpsBtn = document.getElementById('public-use-gps-btn');
+        const gpsLabel = document.getElementById('public-gps-label');
+        const resultEl = document.getElementById('public-intake-result');
+        const submitBtn = document.getElementById('public-submit-emergency-btn');
+
+        let recordedAudioPayload = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+
+        function fileToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const out = String(reader.result || '');
+                    resolve(out.includes(',') ? out.split(',')[1] : out);
+                };
+                reader.onerror = () => reject(new Error('Failed to read audio file'));
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        if (audioInput) {
+            audioInput.addEventListener('change', () => {
+                recordedAudioPayload = null;
+                const f = audioInput.files && audioInput.files[0];
+                if (f && audioStatusEl) {
+                    audioStatusEl.textContent = `Selected audio: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+                }
+            });
+        }
+
+        if (recordBtn) {
+            recordBtn.addEventListener('click', async () => {
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    mediaRecorder.stop();
+                    recordBtn.innerHTML = '<i class="fas fa-circle" style="color:#dc2626;"></i> Record Voice';
+                    return;
+                }
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    if (audioStatusEl) audioStatusEl.textContent = 'Microphone recording is not supported in this browser — please upload an audio file instead.';
+                    return;
+                }
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    recordedChunks = [];
+                    const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
+                    mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
+                    mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+                    mediaRecorder.onstop = async () => {
+                        stream.getTracks().forEach(t => t.stop());
+                        const blob = new Blob(recordedChunks, { type: mime });
+                        const ext = mime.includes('ogg') ? 'ogg' : 'webm';
+                        recordedAudioPayload = {
+                            audioBase64: await fileToBase64(blob),
+                            audioFilename: `voice_report_${Date.now()}.${ext}`,
+                            audioMimeType: mime
+                        };
+                        if (audioInput) audioInput.value = '';
+                        if (audioStatusEl) audioStatusEl.textContent = `Voice recording ready (${(blob.size / 1024).toFixed(1)} KB).`;
+                    };
+                    mediaRecorder.start();
+                    recordBtn.innerHTML = '<i class="fas fa-stop" style="color:#dc2626;"></i> Stop Recording';
+                    if (audioStatusEl) audioStatusEl.textContent = 'Recording voice message... click Stop Recording when done.';
+                } catch (err) {
+                    if (audioStatusEl) audioStatusEl.textContent = 'Could not access microphone: ' + err.message;
+                }
+            });
+        }
+
+        if (gpsBtn) {
+            const clearGpsBtn = document.getElementById('public-clear-gps-btn');
+            if (clearGpsBtn) {
+                clearGpsBtn.addEventListener('click', () => {
+                    document.getElementById('public-lat').value = '';
+                    document.getElementById('public-lon').value = '';
+                    clearGpsBtn.style.display = 'none';
+                    if (gpsLabel) gpsLabel.textContent = 'GPS cleared — location will be extracted & geocoded from your description or Location field.';
+                });
+            }
+            gpsBtn.addEventListener('click', () => {
+                if (!navigator.geolocation) {
+                    if (gpsLabel) gpsLabel.textContent = 'Browser geolocation unavailable — type your location or coordinates in the description.';
+                    return;
+                }
+                if (gpsLabel) gpsLabel.textContent = 'Fetching your GPS coordinates...';
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        const la = Number(pos.coords.latitude.toFixed(6));
+                        const lo = Number(pos.coords.longitude.toFixed(6));
+                        document.getElementById('public-lat').value = la;
+                        document.getElementById('public-lon').value = lo;
+                        if (clearGpsBtn) clearGpsBtn.style.display = 'inline-flex';
+                        if (gpsLabel) gpsLabel.textContent = `Device GPS attached (${la}, ${lo}) — click Clear GPS if reporting a different location.`;
+                    },
+                    (err) => {
+                        if (gpsLabel) gpsLabel.textContent = `GPS unavailable (${err.message}) — type your area or coordinates in the box above.`;
+                    },
+                    { enableHighAccuracy: true, timeout: 8000 }
+                );
+            });
+        }
+
+        if (intakeForm) {
+            intakeForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const desc = (document.getElementById('public-emergency-desc')?.value || '').trim();
+                const file = audioInput && audioInput.files && audioInput.files[0] ? audioInput.files[0] : null;
+                if (!desc && !file && !recordedAudioPayload) {
+                    if (resultEl) {
+                        resultEl.style.display = 'block';
+                        resultEl.style.borderColor = '#dc2626';
+                        resultEl.innerHTML = '<strong style="color:#dc2626;">Please enter your emergency description / demands or attach an audio recording.</strong>';
+                    }
+                    return;
+                }
+
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting &amp; Analyzing...';
+                }
+                if (resultEl) {
+                    resultEl.style.display = 'block';
+                    resultEl.style.borderColor = '#0284c7';
+                    resultEl.innerHTML = '<span><i class="fas fa-spinner fa-spin"></i> Booking your emergency request and preparing a coordinated response plan...</span>';
+                }
+
+                try {
+                    const payload = {
+                        rawMessage: desc,
+                        reporterName: (document.getElementById('public-reporter-name')?.value || '').trim() || null,
+                        reporterContact: (document.getElementById('public-reporter-contact')?.value || '').trim() || null,
+                        location: (document.getElementById('public-reporter-location')?.value || '').trim() || null,
+                        latitude: document.getElementById('public-lat')?.value || null,
+                        longitude: document.getElementById('public-lon')?.value || null,
+                        channel: (file || recordedAudioPayload) ? 'voice' : 'web',
+                        runAgent: true
+                    };
+
+                    if (file) {
+                        payload.audioBase64 = await fileToBase64(file);
+                        payload.audioFilename = file.name;
+                        payload.audioMimeType = file.type || 'audio/wav';
+                    } else if (recordedAudioPayload) {
+                        Object.assign(payload, recordedAudioPayload);
+                    }
+
+                    const res = await fetch('/api/emergency-reports', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.error || 'Submission failed');
+
+                    if (resultEl) {
+                        resultEl.style.borderColor = '#16a34a';
+                        resultEl.innerHTML = `
+                            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                                <strong style="color:#15803d;"><i class="fas fa-check-circle"></i> Emergency Request Booked — Report #${escHtml(data.reportId)}</strong>
+                                <span style="font-size:0.8rem; padding:2px 8px; border-radius:999px; background:#eff6ff; color:#1d4ed8; font-weight:600;">${escHtml(data.priority || 'Queued')} · ${escHtml(data.planStatus || 'Awaiting_Approval')}</span>
+                            </div>
+                            ${data.emergencySummary ? `<p style="margin:4px 0 6px; color:#0f172a;">${escHtml(data.emergencySummary)}</p>` : ''}
+                            ${data.audio ? `<div style="font-size:0.82rem; color:#475569; margin-bottom:4px;">Audio attached: <strong>${escHtml(data.audio.originalFilename)}</strong> (${escHtml(data.audio.transcriptionStatus)})</div>` : ''}
+                            <div style="font-size:0.82rem; color:#475569;">Your request (${data.proposedActionsCount || 0} proposed response action(s)) has been queued for ReliefX Coordinator review and dispatch approval.</div>
+                        `;
+                    }
+                    intakeForm.reset();
+                    recordedAudioPayload = null;
+                    document.getElementById('public-lat').value = '';
+                    document.getElementById('public-lon').value = '';
+                    if (audioStatusEl) audioStatusEl.textContent = 'Supports WAV, MP3, M4A, OGG, WEBM (up to 15 MB) — transcribed locally offline.';
+                } catch (err) {
+                    if (resultEl) {
+                        resultEl.style.borderColor = '#dc2626';
+                        resultEl.innerHTML = `<strong style="color:#dc2626;"><i class="fas fa-exclamation-triangle"></i> ${escHtml(err.message)}</strong>`;
+                    }
+                } finally {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit &amp; Book Assistance';
+                    }
+                }
+            });
+        }
 
         if (window.ReliefXBroadcast) {
             window.ReliefXBroadcast.onChange(() => loadPublicOverview(), 200);

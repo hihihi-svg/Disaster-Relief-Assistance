@@ -4,937 +4,402 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Disaster Assistance - Admin Dashboard</title>
+    <title>ReliefX Command Centre — Emergency Intelligence &amp; Operations</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    <style>
-        :root {
-            --primary: #3498db;
-            --primary-dark: #2980b9;
-            --secondary: #2ecc71;
-            --danger: #e74c3c;
-            --warning: #f39c12;
-            --info: #1abc9c;
-            --dark: #34495e;
-            --light: #ecf0f1;
-            --gray: #95a5a6;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        body {
-            background-color: #f5f7fa;
-            color: #333;
-        }
-
-        .dashboard {
-            display: flex;
-            min-height: 100vh;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            width: 250px;
-            background-color: var(--dark);
-            color: white;
-            transition: all 0.3s;
-        }
-
-        .sidebar-header {
-            padding: 20px;
-            background-color: rgba(0, 0, 0, 0.1);
-            text-align: center;
-        }
-
-        .sidebar-header h2 {
-            font-size: 1.5rem;
-            margin-bottom: 5px;
-        }
-
-        .sidebar-header p {
-            font-size: 0.8rem;
-            color: var(--gray);
-        }
-
-        .menu {
-            padding: 15px 0;
-        }
-
-        .menu-item {
-            padding: 12px 20px;
-            display: flex;
-            align-items: center;
-            cursor: pointer;
-            transition: background-color 0.3s;
-        }
-
-        .menu-item:hover,
-        .menu-item.active {
-            background-color: rgba(255, 255, 255, 0.1);
-        }
-
-        .menu-item i {
-            margin-right: 12px;
-            width: 20px;
-            text-align: center;
-        }
-
-        /* Main Content */
-        .main-content {
-            flex: 1;
-            padding: 20px;
-            overflow-y: auto;
-        }
-
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 1px solid #ddd;
-        }
-
-        .greeting h1 {
-            font-size: 1.8rem;
-            color: var(--dark);
-        }
-
-        .greeting p {
-            color: var(--gray);
-        }
-
-        .user-info {
-            display: flex;
-            align-items: center;
-        }
-
-        .user-info .avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background-color: var(--primary);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-right: 10px;
-        }
-
-        /* Stats Cards */
-        .stats-container {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-
-        .stat-card {
-            background-color: white;
-            border-radius: 8px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .stat-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-
-        .stat-header h3 {
-            font-size: 1rem;
-            color: var(--gray);
-        }
-
-        .stat-icon {
-            width: 50px;
-            height: 50px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-            color: white;
-        }
-
-        .primary-bg {
-            background-color: var(--primary);
-        }
-
-        .secondary-bg {
-            background-color: var(--secondary);
-        }
-
-        .danger-bg {
-            background-color: var(--danger);
-        }
-
-        .warning-bg {
-            background-color: var(--warning);
-        }
-
-        .info-bg {
-            background-color: var(--info);
-        }
-
-        .stat-value {
-            font-size: 2.3rem;
-            font-weight: bold;
-            color: var(--dark);
-            margin-bottom: 5px;
-        }
-
-        .stat-label {
-            color: var(--gray);
-            font-size: 0.85rem;
-        }
-
-        /* Table Container */
-        .table-container {
-            background-color: white;
-            border-radius: 8px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-            margin-bottom: 30px;
-        }
-
-        .table-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-
-        .table-header h2 {
-            font-size: 1.3rem;
-            color: var(--dark);
-        }
-
-        .table-actions {
-            display: flex;
-            gap: 10px;
-        }
-
-        .btn {
-            padding: 8px 15px;
-            border-radius: 4px;
-            border: none;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            transition: all 0.3s;
-            font-size: 0.9rem;
-        }
-
-        .btn-primary {
-            background-color: var(--primary);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background-color: var(--primary-dark);
-        }
-
-        .search-box {
-            padding: 8px 15px;
-            border-radius: 4px;
-            border: 1px solid #ddd;
-            width: 250px;
-            font-size: 0.9rem;
-        }
-
-        /* Data Table */
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 10px;
-            overflow-x: auto;
-        }
-
-        .data-table th,
-        .data-table td {
-            padding: 12px 15px;
-            text-align: left;
-            border-bottom: 1px solid #eee;
-        }
-
-        .data-table th {
-            background-color: #f8f9fa;
-            color: var(--dark);
-            font-weight: 600;
-        }
-
-        .data-table tbody tr:hover {
-            background-color: #f8f9fa;
-        }
-
-        .data-table .actions {
-            display: flex;
-            gap: 8px;
-        }
-
-        .action-btn {
-            width: 30px;
-            height: 30px;
-            border-radius: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .view-btn {
-            background-color: var(--info);
-            color: white;
-        }
-
-        .edit-btn {
-            background-color: var(--warning);
-            color: white;
-        }
-
-        .delete-btn {
-            background-color: var(--danger);
-            color: white;
-        }
-
-        .assign-btn {
-            background-color: #8e44ad;
-            color: white;
-        }
-
-        .allocate-btn {
-            background-color: var(--secondary);
-            color: white;
-        }
-
-        .history-btn {
-            background-color: var(--primary);
-            color: white;
-        }
-
-        .dispatch-btn {
-            background-color: #d35400;
-            color: white;
-        }
-
-        .status-dispatched, .status-en-route {
-            background-color: #bbdefb;
-            color: #1565c0;
-        }
-
-        .status-delivered {
-            background-color: #c8e6c9;
-            color: #2e7d32;
-        }
-
-        .status-cancelled {
-            background-color: #ffcdd2;
-            color: #c62828;
-        }
-
-        .status-inuse {
-            background-color: #bbdefb;
-            color: #1565c0;
-        }
-
-        .status-processing {
-            background-color: #bbdefb;
-            color: #1565c0;
-        }
-
-        .status-completed {
-            background-color: #c8e6c9;
-            color: #2e7d32;
-        }
-
-        .status-sent {
-            background-color: #fff9c4;
-            color: #f57f17;
-        }
-
-        .vol-pill {
-            display: inline-block;
-            background: #ebf8ff;
-            color: #2b6cb0;
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 0.78rem;
-            margin: 2px 2px 0 0;
-            font-weight: 500;
-        }
-
-        .timeline-item {
-            border-left: 3px solid var(--primary);
-            padding: 8px 12px;
-            margin-bottom: 10px;
-            background: #f8f9fa;
-            border-radius: 0 4px 4px 0;
-        }
-
-        .action-btn:hover {
-            opacity: 0.8;
-        }
-
-        /* Table Footer/Pagination */
-        .table-footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 15px;
-            font-size: 0.9rem;
-            color: var(--gray);
-        }
-
-        .pagination {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .page-btn {
-            width: 30px;
-            height: 30px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 4px;
-            border: 1px solid #ddd;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .page-btn.active {
-            background-color: var(--primary);
-            color: white;
-            border-color: var(--primary);
-        }
-
-        .page-btn:hover:not(.active) {
-            background-color: #f5f5f5;
-        }
-
-        /* Modal */
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
-            overflow: auto;
-        }
-
-        .modal-content {
-            background-color: white;
-            margin: 10% auto;
-            padding: 25px;
-            border-radius: 8px;
-            width: 80%;
-            max-width: 600px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-            position: relative;
-        }
-
-        .close-modal {
-            position: absolute;
-            right: 15px;
-            top: 15px;
-            font-size: 24px;
-            cursor: pointer;
-            color: var(--gray);
-        }
-
-        .modal-header {
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 1px solid #eee;
-        }
-
-        .modal-header h2 {
-            font-size: 1.5rem;
-            color: var(--dark);
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 500;
-            color: var(--dark);
-        }
-
-        .form-control {
-            width: 100%;
-            padding: 10px 15px;
-            border-radius: 4px;
-            border: 1px solid #ddd;
-            font-size: 0.95rem;
-        }
-
-        .form-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            margin-top: 20px;
-        }
-
-        .btn-secondary {
-            background-color: var(--gray);
-            color: white;
-        }
-
-        .btn-danger {
-            background-color: var(--danger);
-            color: white;
-        }
-
-        /* Responsive Styles */
-        @media (max-width: 1200px) {
-            .stats-container {
-                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            }
-        }
-
-        @media (max-width: 768px) {
-            .dashboard {
-                flex-direction: column;
-            }
-
-            .sidebar {
-                width: 100%;
-                min-height: auto;
-            }
-
-            .main-content {
-                padding: 15px;
-            }
-
-            .stats-container {
-                grid-template-columns: repeat(auto-fill, minmax(100%, 1fr));
-            }
-
-            .header {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 15px;
-            }
-
-            .user-info {
-                margin-top: 10px;
-            }
-
-            .table-header {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 15px;
-            }
-
-            .search-box {
-                width: 100%;
-            }
-
-            .table-actions {
-                width: 100%;
-                justify-content: space-between;
-            }
-
-            .data-table {
-                display: block;
-                overflow-x: auto;
-                white-space: nowrap;
-            }
-        }
-
-        .hidden {
-            display: none;
-        }
-
-        .tab-content {
-            display: none;
-        }
-
-        .tab-content.active {
-            display: block;
-        }
-
-        /* For loading animation */
-        .loader {
-            border: 5px solid #f3f3f3;
-            border-radius: 50%;
-            border-top: 5px solid var(--primary);
-            width: 50px;
-            height: 50px;
-            animation: spin 1s linear infinite;
-            margin: 30px auto;
-        }
-
-        @keyframes spin {
-            0% {
-                transform: rotate(0deg);
-            }
-
-            100% {
-                transform: rotate(360deg);
-            }
-        }
-
-        .notification {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            padding: 15px 20px;
-            border-radius: 4px;
-            color: white;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-            z-index: 9999;
-            transform: translateX(120%);
-            transition: transform 0.3s ease-out;
-        }
-
-        .notification.show {
-            transform: translateX(0);
-        }
-
-        .notification-success {
-            background-color: var(--secondary);
-        }
-
-        .notification-error {
-            background-color: var(--danger);
-        }
-
-        .status-badge {
-            padding: 5px 10px;
-            border-radius: 12px;
-            font-size: 0.8rem;
-            font-weight: 500;
-            display: inline-block;
-        }
-
-        .status-affected {
-            background-color: #ffecb3;
-            color: #785700;
-        }
-
-        .status-rescued {
-            background-color: #c8e6c9;
-            color: #2e7d32;
-        }
-
-        .status-hospitalized {
-            background-color: #bbdefb;
-            color: #1565c0;
-        }
-
-        .status-deceased {
-            background-color: #ffcdd2;
-            color: #c62828;
-        }
-
-        .status-pending {
-            background-color: #fff9c4;
-            color: #f57f17;
-        }
-
-        .status-approved {
-            background-color: #dcedc8;
-            color: #33691e;
-        }
-
-        .status-fulfilled {
-            background-color: #b3e5fc;
-            color: #0277bd;
-        }
-
-        .status-rejected {
-            background-color: #ffccbc;
-            color: #bf360c;
-        }
-
-        .status-received {
-            background-color: #e1bee7;
-            color: #6a1b9a;
-        }
-
-        .status-processed {
-            background-color: #c5cae9;
-            color: #283593;
-        }
-
-        .status-distributed {
-            background-color: #b2dfdb;
-            color: #00695c;
-        }
-
-        .status-available {
-            background-color: #c8e6c9;
-            color: #2e7d32;
-        }
-
-        .status-in-use {
-            background-color: #bbdefb;
-            color: #1565c0;
-        }
-
-        .status-maintenance {
-            background-color: #ffcdd2;
-            color: #c62828;
-        }
-
-        .status-active {
-            background-color: #c8e6c9;
-            color: #2e7d32;
-        }
-
-        .status-inactive {
-            background-color: #ffcdd2;
-            color: #c62828;
-        }
-
-        .status-on-mission {
-            background-color: #bbdefb;
-            color: #1565c0;
-        }
-    </style>
+    <link rel="stylesheet" href="/css/command-centre.css">
 </head>
 
 <body>
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
     <div class="dashboard">
-        <!-- Sidebar -->
-        <div class="sidebar">
+        <!-- Redesigned Command Centre Sidebar -->
+        <aside class="sidebar" id="command-sidebar" aria-label="Admin Navigation">
             <div class="sidebar-header">
-                <h2>Disaster Assist</h2>
-                <p>Admin Dashboard</p>
+                <div class="brand-lockup">
+                    <div class="brand-mark"><i class="fas fa-shield-alt"></i></div>
+                    <div>
+                        <div class="brand-title">ReliefX</div>
+                        <div class="brand-subtitle">Command Centre</div>
+                    </div>
+                </div>
+                <button type="button" class="sidebar-close-btn" id="sidebar-close-btn" aria-label="Close navigation">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
-            <div class="menu">
-                <div class="menu-item" data-tab="home">
-                    <i class="fas fa-home"></i>
-                    <span>Home</span>
+
+            <nav class="menu" role="navigation">
+                <div class="menu-group-label">Overview</div>
+                <div class="menu-item active" data-tab="dashboard" data-group="Overview" data-title="Command Centre" tabindex="0" role="button">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Command Centre</span>
                 </div>
-                <div class="menu-item active" data-tab="dashboard">
-                    <i class="fas fa-tachometer-alt"></i>
-                    <span>Overview</span>
+                <div class="menu-item" data-tab="ai-intelligence" data-group="Overview" data-title="Emergency Intelligence & AI Agent" tabindex="0" role="button">
+                    <i class="fas fa-brain"></i>
+                    <span>Emergency Intelligence</span>
+                    <span class="menu-badge" id="nav-badge-ai-reports">0</span>
                 </div>
-                <div class="menu-item" data-tab="disaster-ops">
+                <div class="menu-item" data-tab="live-response" data-group="Overview" data-title="Live Response Operations" tabindex="0" role="button">
+                    <i class="fas fa-broadcast-tower"></i>
+                    <span>Live Response Ops</span>
+                    <span class="menu-badge" id="nav-badge-recs">0</span>
+                </div>
+                <div class="menu-item" data-tab="requests" data-group="Overview" data-title="Operational Requests" tabindex="0" role="button">
+                    <i class="fas fa-hands-helping"></i>
+                    <span>Operational Requests</span>
+                    <span class="menu-badge" id="nav-badge-requests">0</span>
+                </div>
+                <div class="menu-item" data-tab="disaster-ops" data-group="Overview" data-title="Incident Management" tabindex="0" role="button">
                     <i class="fas fa-globe-asia"></i>
-                    <span>Disaster Operations</span>
+                    <span>Incident Management</span>
                 </div>
-                <div class="menu-item" data-tab="facility-map">
-                    <i class="fas fa-map-marked-alt"></i>
-                    <span>Facility Discovery &amp; Map</span>
-                </div>
-                <div class="menu-item" data-tab="users">
-                    <i class="fas fa-users"></i>
-                    <span>Users</span>
-                </div>
-                <div class="menu-item" data-tab="volunteers">
+
+                <div class="menu-group-label">Operations</div>
+                <div class="menu-item" data-tab="volunteers" data-group="Operations" data-title="Volunteers" tabindex="0" role="button">
                     <i class="fas fa-user-shield"></i>
                     <span>Volunteers</span>
                 </div>
-                <div class="menu-item" data-tab="requests">
-                    <i class="fas fa-hands-helping"></i>
-                    <span>Emergency Requests</span>
-                </div>
-                <div class="menu-item" data-tab="resources">
-                    <i class="fas fa-box"></i>
+                <div class="menu-item" data-tab="resources" data-group="Operations" data-title="Resource Inventory" tabindex="0" role="button">
+                    <i class="fas fa-boxes"></i>
                     <span>Resource Inventory</span>
                 </div>
-                <div class="menu-item" data-tab="donations">
-                    <i class="fas fa-gift"></i>
+                <div class="menu-item" data-tab="donations" data-group="Operations" data-title="Donations" tabindex="0" role="button">
+                    <i class="fas fa-hand-holding-heart"></i>
                     <span>Donations</span>
                 </div>
-                <div class="menu-item" data-tab="reliefcenters">
+                <div class="menu-item" data-tab="reliefcenters" data-group="Operations" data-title="Relief Centres" tabindex="0" role="button">
                     <i class="fas fa-campground"></i>
                     <span>Relief Centres</span>
                 </div>
-                <div class="menu-item" data-tab="organizations">
+                <div class="menu-item" data-tab="organizations" data-group="Operations" data-title="Organizations" tabindex="0" role="button">
                     <i class="fas fa-building"></i>
                     <span>Organizations</span>
                 </div>
-                <div class="menu-item" data-tab="vehicles">
+                <div class="menu-item" data-tab="vehicles" data-group="Operations" data-title="Vehicles & Dispatch" tabindex="0" role="button">
                     <i class="fas fa-ambulance"></i>
                     <span>Vehicles &amp; Dispatch</span>
                 </div>
-                <div class="menu-item" data-tab="hospitals">
+                <div class="menu-item" data-tab="drivers-registry" data-group="Operations" data-title="Drivers, Readiness & Verification" tabindex="0" role="button">
+                    <i class="fas fa-id-card"></i>
+                    <span>Drivers &amp; Readiness</span>
+                </div>
+                <div class="menu-item" data-tab="hospitals" data-group="Operations" data-title="Hospitals" tabindex="0" role="button">
                     <i class="fas fa-hospital"></i>
                     <span>Hospitals</span>
                 </div>
-                <div class="menu-item" data-tab="shelters">
+                <div class="menu-item" data-tab="shelters" data-group="Operations" data-title="Shelters" tabindex="0" role="button">
                     <i class="fas fa-house-user"></i>
                     <span>Shelters</span>
                 </div>
-                <div class="menu-item" id="sidebar-logout">
+
+                <div class="menu-group-label">Intelligence</div>
+                <div class="menu-item" data-tab="hazard-zones" data-group="Intelligence" data-title="Hazard Zones" tabindex="0" role="button">
+                    <i class="fas fa-draw-polygon"></i>
+                    <span>Hazard Zones</span>
+                    <span class="menu-badge" id="nav-badge-hazards">0</span>
+                </div>
+                <div class="menu-item" data-tab="facility-map" data-group="Intelligence" data-title="Geospatial Facilities" tabindex="0" role="button">
+                    <i class="fas fa-map-marked-alt"></i>
+                    <span>Geospatial Facilities</span>
+                </div>
+                <div class="menu-item" data-tab="impact-analysis" data-group="Intelligence" data-title="Impact Analysis" tabindex="0" role="button">
+                    <i class="fas fa-bullseye"></i>
+                    <span>Impact Analysis</span>
+                </div>
+
+                <div class="menu-group-label">Administration</div>
+                <div class="menu-item" data-tab="users" data-group="Administration" data-title="User Management" tabindex="0" role="button">
+                    <i class="fas fa-users-cog"></i>
+                    <span>User Management</span>
+                </div>
+                <div class="menu-item" data-tab="audit-logs" data-group="Administration" data-title="Audit Logs" tabindex="0" role="button">
+                    <i class="fas fa-history"></i>
+                    <span>Audit Logs</span>
+                </div>
+                <div class="menu-item" data-tab="system-status" data-group="Administration" data-title="System Settings & Status" tabindex="0" role="button">
+                    <i class="fas fa-server"></i>
+                    <span>System Settings</span>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="menu-item" data-tab="home" tabindex="0" role="button">
+                    <i class="fas fa-external-link-alt"></i>
+                    <span>Public Portal</span>
+                </div>
+                <div class="menu-item" id="sidebar-logout" tabindex="0" role="button">
                     <i class="fas fa-sign-out-alt"></i>
-                    <span>Logout</span>
+                    <span>Sign Out</span>
                 </div>
             </div>
-        </div>
+        </aside>
 
-        <!-- Main Content -->
+        <!-- Main Workspace -->
         <div class="main-content">
-            <div class="header">
-                <div class="back-btn">
-                    <i class="fas fa-arrow-left"></i> Back to Home
-                </div>
-                <div class="greeting">
-                    <h1>Welcome, Admin</h1>
-                    <p>Here's what's happening with your disaster assistance platform today.</p>
-                </div>
-                <div class="user-info">
-                    <div class="avatar">
-                        <i class="fas fa-user"></i>
-                    </div>
+            <!-- Sticky Command Topbar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open navigation">
+                        <i class="fas fa-bars"></i>
+                    </button>
                     <div>
-                        <h3>Admin User</h3>
-                        <small>Super Admin</small>
+                        <div class="breadcrumb-trail">
+                            <span>ReliefX</span>
+                            <i class="fas fa-chevron-right" style="font-size:0.62rem;"></i>
+                            <span id="topbar-group">Overview</span>
+                        </div>
+                        <h1 class="topbar-title" id="topbar-title">Command Centre</h1>
                     </div>
                 </div>
-            </div>
 
-            <!-- Dashboard Tab Content -->
-            <div id="dashboard" class="tab-content active">
-                <!-- Statistics Row (100% DB-driven from /dashboard/stats) -->
-                <div class="stats-container">
-                    <div class="stat-card">
-                        <div class="stat-header">
-                            <h3>Registered Users</h3>
-                            <div class="stat-icon primary-bg">
-                                <i class="fas fa-users"></i>
+                <div class="topbar-right">
+                    <div class="status-pills" aria-label="System connectivity status">
+                        <span class="conn-pill ok" id="pill-mysql" title="MySQL Operational Database">
+                            <span class="conn-dot"></span>
+                            <span>MySQL: <strong id="status-mysql-text">Checking...</strong></span>
+                        </span>
+                        <span class="conn-pill" id="pill-mongo" title="MongoDB Atlas Geospatial Store">
+                            <span class="conn-dot"></span>
+                            <span>Atlas Geo: <strong id="status-mongo-text">Checking...</strong></span>
+                        </span>
+                        <span class="conn-pill ai" id="pill-ai" title="Configured AI Intelligence Provider">
+                            <span class="conn-dot"></span>
+                            <span>AI: <strong id="status-ai-text">Checking...</strong></span>
+                        </span>
+                    </div>
+
+                    <div class="notif-wrapper">
+                        <button type="button" class="icon-btn" id="notif-toggle-btn" aria-label="Pending review notifications" aria-expanded="false">
+                            <i class="fas fa-bell"></i>
+                            <span class="notif-count" id="notif-badge-count">0</span>
+                        </button>
+                        <div class="notif-dropdown" id="notif-dropdown" role="menu">
+                            <div class="notif-dropdown-header">
+                                <span>Actionable Queue</span>
+                                <small class="text-muted">Live DB Signals</small>
+                            </div>
+                            <div class="notif-list" id="notif-list">
+                                <div class="notif-item">Loading live operational status...</div>
                             </div>
                         </div>
-                        <div class="stat-value" id="total-users">0</div>
-                        <div class="stat-label">Active Platform Accounts</div>
                     </div>
 
-                    <div class="stat-card">
+                    <div class="user-info" id="admin-profile-chip">
+                        <div class="avatar"><i class="fas fa-user-shield"></i></div>
+                        <div class="admin-meta">
+                            <h3 id="admin-display-name">Administrator</h3>
+                            <small id="admin-display-role">Admin RBAC</small>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-secondary btn-sm back-btn" title="Return to public ReliefX portal">
+                        <i class="fas fa-arrow-left"></i> Portal
+                    </button>
+                    <button type="button" class="icon-btn" id="topbar-logout-btn" title="Sign out">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </header>
+
+            <main class="workspace-body">
+            <!-- Command Centre Overview Tab Content -->
+            <div id="dashboard" class="tab-content active">
+                <div class="governance-ribbon">
+                    <div>
+                        <strong style="color:var(--cc-text);"><i class="fas fa-shield-alt" style="color:var(--cc-accent);"></i> Human-in-the-Loop Command Architecture:</strong>
+                        AI assessments, external OSM facilities, and GDACS hazard zones are advisory intelligence only and never trigger autonomous dispatches, stock deductions, or facility verifications.
+                    </div>
+                    <div class="legend-pills">
+                        <span class="legend-tag"><span class="dot" style="background:var(--cc-success);"></span> Verified Operational (MySQL)</span>
+                        <span class="legend-tag"><span class="dot" style="background:var(--cc-inferred);"></span> AI Assessment (Advisory)</span>
+                        <span class="legend-tag"><span class="dot" style="background:var(--cc-medium);"></span> Unverified External (OSM)</span>
+                        <span class="legend-tag"><span class="dot" style="background:var(--cc-high);"></span> Provisional Hazard (GDACS)</span>
+                    </div>
+                </div>
+
+                <!-- Command Centre KPI Grid (100% Real DB Telemetry) -->
+                <div class="stats-container">
+                    <div class="stat-card accent-high">
                         <div class="stat-header">
                             <h3>Pending Requests</h3>
-                            <div class="stat-icon warning-bg">
-                                <i class="fas fa-exclamation-circle"></i>
-                            </div>
+                            <div class="stat-icon warning-bg"><i class="fas fa-exclamation-triangle"></i></div>
                         </div>
                         <div class="stat-value" id="total-requests">0</div>
-                        <div class="stat-label"><span id="total-all-requests">0</span> total · <span id="completed-requests">0</span> completed</div>
+                        <div class="stat-label"><strong id="total-all-requests">0</strong> total · <strong id="completed-requests">0</strong> completed (MySQL Live)</div>
                     </div>
 
-                    <div class="stat-card">
+                    <div class="stat-card accent-critical">
                         <div class="stat-header">
-                            <h3>Resource Inventory</h3>
-                            <div class="stat-icon secondary-bg">
-                                <i class="fas fa-boxes"></i>
-                            </div>
+                            <h3>AI Triage Reports</h3>
+                            <div class="stat-icon danger-bg"><i class="fas fa-brain"></i></div>
                         </div>
-                        <div class="stat-value" id="total-resources">0</div>
-                        <div class="stat-label"><span id="low-stock-count">0</span> low stock · <span id="total-catalog">6</span> types</div>
+                        <div class="stat-value" id="kpi-ai-reports">0</div>
+                        <div class="stat-label"><strong id="kpi-ai-critical" style="color:#DC2626;">0</strong> critical · <strong id="kpi-ai-high" style="color:#EA580C;">0</strong> high priority</div>
                     </div>
 
-                    <div class="stat-card">
+                    <div class="stat-card accent-inferred">
                         <div class="stat-header">
-                            <h3>Monetary Donations</h3>
-                            <div class="stat-icon info-bg">
-                                <i class="fas fa-hand-holding-heart"></i>
-                            </div>
+                            <h3>Pending Human Reviews</h3>
+                            <div class="stat-icon info-bg"><i class="fas fa-user-check"></i></div>
                         </div>
-                        <div class="stat-value" id="total-donations">$0</div>
-                        <div class="stat-label"><span id="total-donations-count">0</span> total donation records</div>
+                        <div class="stat-value" id="kpi-pending-reviews">0</div>
+                        <div class="stat-label"><strong id="kpi-pending-recs">0</strong> recs · <strong id="kpi-pending-dups">0</strong> dupes · <strong id="kpi-needs-review">0</strong> triage</div>
                     </div>
 
-                    <div class="stat-card">
+                    <div class="stat-card accent-success">
                         <div class="stat-header">
-                            <h3>Relief Centres</h3>
-                            <div class="stat-icon primary-bg">
-                                <i class="fas fa-campground"></i>
-                            </div>
-                        </div>
-                        <div class="stat-value" id="total-relief-centers">0</div>
-                        <div class="stat-label">Active Coordinated Hubs</div>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-header">
-                            <h3>Volunteer Assignments</h3>
-                            <div class="stat-icon danger-bg">
-                                <i class="fas fa-people-carry"></i>
-                            </div>
-                        </div>
-                        <div class="stat-value" id="total-assigned-volunteers">0</div>
-                        <div class="stat-label"><span id="total-volunteers">0</span> active responders</div>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-header">
-                            <h3>Available Vehicles</h3>
-                            <div class="stat-icon secondary-bg">
-                                <i class="fas fa-ambulance"></i>
-                            </div>
-                        </div>
-                        <div class="stat-value" id="total-vehicles">0</div>
-                        <div class="stat-label"><span id="active-dispatches">0</span> active dispatches</div>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-header">
-                            <h3>Medical &amp; Shelters</h3>
-                            <div class="stat-icon info-bg">
-                                <i class="fas fa-hospital"></i>
-                            </div>
+                            <h3>Verified Facilities</h3>
+                            <div class="stat-icon secondary-bg"><i class="fas fa-hospital"></i></div>
                         </div>
                         <div class="stat-value" id="total-facilities">0</div>
-                        <div class="stat-label"><span id="total-hospitals">0</span> hospitals · <span id="total-shelters">0</span> shelters · <span id="total-orgs">0</span> orgs</div>
+                        <div class="stat-label"><strong id="total-hospitals">0</strong> hosp · <strong id="total-shelters">0</strong> shel · <strong id="total-relief-centers">0</strong> hubs · <span id="kpi-unverified-osm">0</span> unverified OSM</div>
+                    </div>
+
+                    <div class="stat-card accent-sky">
+                        <div class="stat-header">
+                            <h3>Resource Inventory</h3>
+                            <div class="stat-icon primary-bg"><i class="fas fa-boxes"></i></div>
+                        </div>
+                        <div class="stat-value" id="total-resources">0</div>
+                        <div class="stat-label"><strong id="low-stock-count">0</strong> low stock · <strong id="total-catalog">6</strong> categories</div>
+                    </div>
+
+                    <div class="stat-card accent-sky">
+                        <div class="stat-header">
+                            <h3>Volunteer Assignments</h3>
+                            <div class="stat-icon primary-bg"><i class="fas fa-people-carry"></i></div>
+                        </div>
+                        <div class="stat-value" id="total-assigned-volunteers">0</div>
+                        <div class="stat-label"><strong id="total-volunteers">0</strong> active responders · <strong id="total-orgs">0</strong> orgs</div>
+                    </div>
+
+                    <div class="stat-card accent-success">
+                        <div class="stat-header">
+                            <h3>Available Vehicles</h3>
+                            <div class="stat-icon secondary-bg"><i class="fas fa-ambulance"></i></div>
+                        </div>
+                        <div class="stat-value" id="total-vehicles">0</div>
+                        <div class="stat-label"><strong id="active-dispatches">0</strong> active vehicle dispatches</div>
+                    </div>
+
+                    <div class="stat-card accent-medium">
+                        <div class="stat-header">
+                            <h3>Donations &amp; Accounts</h3>
+                            <div class="stat-icon warning-bg"><i class="fas fa-hand-holding-heart"></i></div>
+                        </div>
+                        <div class="stat-value" id="total-donations">$0</div>
+                        <div class="stat-label"><strong id="total-donations-count">0</strong> donations · <strong id="total-users">0</strong> platform users</div>
+                    </div>
+                </div>
+
+                <!-- Operational Intelligence Visualizations (100% Real DB & Atlas Data) -->
+                <div class="viz-grid">
+                    <div class="cc-panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3><i class="fas fa-layer-group" style="color:var(--cc-critical);"></i> Priority Distribution</h3>
+                                <div class="panel-subtitle">AI-triaged reports &amp; operational requests</div>
+                            </div>
+                        </div>
+                        <div id="viz-priority-distribution">
+                            <div class="empty-state">Loading priority telemetry...</div>
+                        </div>
+                    </div>
+
+                    <div class="cc-panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3><i class="fas fa-tags" style="color:var(--cc-accent);"></i> Incident Categories &amp; Channels</h3>
+                                <div class="panel-subtitle">Extracted disaster types &amp; intake channels</div>
+                            </div>
+                        </div>
+                        <div id="viz-category-distribution">
+                            <div class="empty-state">Loading category telemetry...</div>
+                        </div>
+                    </div>
+
+                    <div class="cc-panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3><i class="fas fa-chart-bar" style="color:var(--cc-inferred);"></i> 14-Day Report Timeline</h3>
+                                <div class="panel-subtitle">Daily emergency report intake volume</div>
+                            </div>
+                        </div>
+                        <div id="viz-incident-timeline">
+                            <div class="empty-state">Loading timeline...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="viz-grid-2">
+                    <div class="cc-panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3><i class="fas fa-satellite" style="color:var(--cc-high);"></i> Geospatial &amp; Facility Integrity</h3>
+                                <div class="panel-subtitle">MongoDB Atlas hazard polygons &amp; facility verification buckets</div>
+                            </div>
+                            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="impact-analysis">
+                                <i class="fas fa-bullseye"></i> Impact Console
+                            </button>
+                        </div>
+                        <div id="viz-geospatial-summary">
+                            <div class="empty-state">Loading geospatial intelligence summary...</div>
+                        </div>
+                    </div>
+
+                    <div class="cc-panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3><i class="fas fa-cubes" style="color:var(--cc-success);"></i> Resource Inventory Health</h3>
+                                <div class="panel-subtitle">Live MySQL available stock by category</div>
+                            </div>
+                            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="resources">
+                                <i class="fas fa-boxes"></i> Manage Stock
+                            </button>
+                        </div>
+                        <div id="viz-resource-health">
+                            <div class="empty-state">Loading resource stock breakdown...</div>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Recent Activities -->
                 <div class="table-container">
                     <div class="table-header">
-                        <h2>Recent Activities &amp; Status History</h2>
+                        <h2><i class="fas fa-stream" style="color:var(--cc-accent);"></i> Recent Operational Activity &amp; Status History</h2>
                         <div class="table-actions">
                             <input type="text" class="search-box" id="search-activities" placeholder="Search activities...">
-                            <button class="btn btn-primary" id="refresh-activities">
+                            <button class="btn btn-primary btn-sm" id="refresh-activities">
                                 <i class="fas fa-sync-alt"></i> Refresh
                             </button>
                         </div>
                     </div>
 
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Activity</th>
-                                <th>User</th>
-                                <th>Type</th>
-                                <th>Time</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="activities-tbody">
-                            <!-- Activities will be loaded dynamically -->
-                            <tr>
-                                <td colspan="5" class="text-center">Loading activities...</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Activity</th>
+                                    <th>User</th>
+                                    <th>Type</th>
+                                    <th>Time</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activities-tbody">
+                                <tr>
+                                    <td colspan="5" class="text-center">Loading activities...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
                     <div class="table-footer">
-                        <div>Showing recent activities</div>
+                        <div>Live relational feed from MySQL operational tables</div>
                     </div>
                 </div>
             </div>
@@ -962,7 +427,7 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
+                                <th>S.No</th>
                                 <th>Name</th>
                                 <th>Email</th>
                                 <th>Username</th>
@@ -980,52 +445,123 @@
                 </div>
             </div>
 
-            <!-- Volunteers Tab Content -->
+            <!-- Volunteers Tab Content (Locality-Aware Volunteer Management) -->
             <div id="volunteers" class="tab-content">
-                <div class="table-container">
-                    <div class="table-header">
-                        <h2>Volunteers Management</h2>
-                        <div class="table-actions" style="flex-wrap: wrap;">
-                            <input type="text" class="search-box" id="search-volunteers" placeholder="Search name, email, area, org...">
-                            <select id="filter-volunteer-status" class="search-box" style="width: auto; cursor: pointer;">
+                <!-- KPI Summary Row -->
+                <div class="kpi-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:16px;">
+                    <div class="cc-panel" style="padding:14px 16px; background:#FFFFFF;">
+                        <div class="text-muted" style="font-size:0.78rem; font-weight:600; text-transform:uppercase;">Total Registered</div>
+                        <div id="vm-kpi-total" class="mono" style="font-size:1.6rem; font-weight:700; color:#0F172A; margin-top:4px;">0</div>
+                    </div>
+                    <div class="cc-panel" style="padding:14px 16px; background:#FFFFFF;">
+                        <div class="text-muted" style="font-size:0.78rem; font-weight:600; text-transform:uppercase;">Available &amp; Eligible</div>
+                        <div id="vm-kpi-available" class="mono" style="font-size:1.6rem; font-weight:700; color:#15803D; margin-top:4px;">0</div>
+                    </div>
+                    <div class="cc-panel" style="padding:14px 16px; background:#FFFFFF;">
+                        <div class="text-muted" style="font-size:0.78rem; font-weight:600; text-transform:uppercase;">Unavailable / Busy</div>
+                        <div id="vm-kpi-unavailable" class="mono" style="font-size:1.6rem; font-weight:700; color:#B45309; margin-top:4px;">0</div>
+                    </div>
+                    <div class="cc-panel" style="padding:14px 16px; background:#FFFFFF;">
+                        <div class="text-muted" style="font-size:0.78rem; font-weight:600; text-transform:uppercase;">Verified Profiles</div>
+                        <div id="vm-kpi-verified" class="mono" style="font-size:1.6rem; font-weight:700; color:#0284C7; margin-top:4px;">0</div>
+                    </div>
+                    <div class="cc-panel" style="padding:14px 16px; background:#FFFFFF;">
+                        <div class="text-muted" style="font-size:0.78rem; font-weight:600; text-transform:uppercase;">Demo / Simulated</div>
+                        <div id="vm-kpi-demo" class="mono" style="font-size:1.6rem; font-weight:700; color:#64748B; margin-top:4px;">0</div>
+                    </div>
+                </div>
+
+                <!-- District-Wise Distribution Panel -->
+                <div class="cc-panel" style="padding:14px 16px; margin-bottom:16px; background:#FFFFFF;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                        <div>
+                            <h3 style="margin:0; font-size:0.95rem;"><i class="fas fa-map-marked-alt" style="color:var(--cc-accent);"></i> District-Wise Volunteer Distribution</h3>
+                            <div class="text-muted" style="font-size:0.76rem;">Click any district to filter responders immediately (approximate locality-level coordinates)</div>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-primary btn-sm" id="add-volunteer-btn">
+                                <i class="fas fa-user-plus"></i> Add Volunteer
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="vm-bulk-demo-btn">
+                                <i class="fas fa-users-cog"></i> Bulk Add Demo Volunteers (148)
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" id="vm-sync-mongo-btn" title="Mirror non-sensitive volunteer GeoJSON coordinates to MongoDB Atlas 2dsphere index">
+                                <i class="fas fa-sync-alt"></i> Sync Geo to Atlas
+                            </button>
+                        </div>
+                    </div>
+                    <div id="vm-district-distribution" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+                    <div id="vm-bulk-status" class="callout-banner callout-info" style="display:none; margin-top:10px; margin-bottom:0; font-size:0.82rem;"></div>
+                </div>
+
+                <!-- Locality Search, Multi-Facet Filters & Volunteer Table -->
+                <div class="table-container" style="background:#FFFFFF;">
+                    <div class="table-header" style="flex-direction:column; align-items:stretch; gap:10px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <h2 style="margin:0;">Volunteers Management &amp; Locality Directory</h2>
+                            <span id="vm-table-count" class="text-muted" style="font-size:0.82rem;">Loading volunteers...</span>
+                        </div>
+                        <div class="table-actions" style="flex-wrap:wrap; gap:8px;">
+                            <input type="text" class="search-box" id="search-volunteers" placeholder="Search name, email, locality, org, cert...">
+                            <select id="vm-filter-district" class="search-box" style="width:auto; cursor:pointer;">
+                                <option value="">All Districts</option>
+                            </select>
+                            <input type="text" class="search-box" id="vm-filter-locality" placeholder="Locality / village..." style="width:160px;">
+                            <select id="vm-filter-skill" class="search-box" style="width:auto; cursor:pointer;">
+                                <option value="">All Skills</option>
+                            </select>
+                            <select id="vm-filter-ready" class="search-box" style="width:auto; cursor:pointer;">
+                                <option value="">All Readiness</option>
+                                <option value="true">Available Now</option>
+                                <option value="false">Unavailable</option>
+                            </select>
+                            <select id="filter-volunteer-status" class="search-box" style="width:auto; cursor:pointer;">
                                 <option value="">All Statuses</option>
                                 <option value="Active">Active</option>
                                 <option value="Currently on mission">Currently on mission</option>
                                 <option value="Inactive">Inactive</option>
                             </select>
-                            <select id="filter-volunteer-availability" class="search-box" style="width: auto; cursor: pointer;">
-                                <option value="">All Availability</option>
+                            <select id="filter-volunteer-availability" class="search-box" style="width:auto; cursor:pointer;">
+                                <option value="">All Schedules</option>
                                 <option value="Full-time">Full-time</option>
+                                <option value="On-call">On-call</option>
                                 <option value="Part-time">Part-time</option>
                                 <option value="Weekends only">Weekends only</option>
-                                <option value="On-call">On-call</option>
                             </select>
-                            <button class="btn btn-primary" id="add-volunteer-btn">
-                                <i class="fas fa-plus"></i> Add Volunteer
-                            </button>
+                            <select id="vm-filter-verification" class="search-box" style="width:auto; cursor:pointer;">
+                                <option value="">All Verification</option>
+                                <option value="Verified">Verified</option>
+                                <option value="Unverified">Unverified</option>
+                                <option value="Suspended">Suspended</option>
+                            </select>
+                            <select id="vm-filter-demo" class="search-box" style="width:auto; cursor:pointer;">
+                                <option value="">All Profiles (Real + Demo)</option>
+                                <option value="false">Real Registered Only</option>
+                                <option value="true">Demo / Simulated Only</option>
+                            </select>
                         </div>
                     </div>
 
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Responder</th>
-                                <th>Email</th>
-                                <th>Organization</th>
-                                <th>Skills</th>
-                                <th>Availability</th>
-                                <th>Area</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="volunteers-tbody">
-                            <tr>
-                                <td colspan="9" class="text-center">Loading volunteers...</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Responder &amp; Origin</th>
+                                    <th>Locality, Taluk &amp; District</th>
+                                    <th>Skills &amp; Certifications</th>
+                                    <th>Availability &amp; Workload</th>
+                                    <th>Verification &amp; Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="volunteers-tbody">
+                                <tr>
+                                    <td colspan="7" class="text-center">Loading volunteers...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
@@ -1410,7 +946,7 @@
 
             <!-- Disaster Operations Tab Content (Phases B, C & E) -->
             <div id="disaster-ops" class="tab-content">
-                <div style="background:#eff6ff; border-left:4px solid var(--primary); padding:12px 16px; border-radius:4px; margin-bottom:18px; font-size:0.88rem;">
+                <div class="callout-banner callout-info">
                     <strong>Prototype Notice &amp; Provenance:</strong> ReliefX is an academic disaster-management prototype, not an official government emergency response system.
                     Imported external records remain <em>Unverified External</em> or <em>Historical</em> until explicitly reviewed and verified by an administrator.
                 </div>
@@ -1592,7 +1128,478 @@
                         </tbody>
                     </table>
                 </div>
+
+                <!-- MongoDB Atlas 2dsphere Synchronized Geospatial Facilities -->
+                <div class="table-container">
+                    <div class="table-header">
+                        <div>
+                            <h2><i class="fas fa-database" style="color:var(--cc-accent);"></i> Synchronized Geospatial Facilities (MongoDB Atlas <code>geo_facilities</code>)</h2>
+                            <div class="panel-subtitle" id="geofac-summary-bar">Loading MongoDB Atlas synchronized facility inventory...</div>
+                        </div>
+                        <div class="table-actions">
+                            <input type="text" id="search-geofac" class="search-box" placeholder="Search synced facilities...">
+                            <select id="filter-geofac-verif" class="search-box" style="width:auto; cursor:pointer;">
+                                <option value="">All Verification Buckets</option>
+                                <option value="Verified">Verified Only</option>
+                                <option value="Unverified">Unverified External (OSM)</option>
+                            </select>
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-sync-offline-geo">
+                                <i class="fas fa-cloud-download-alt"></i> Sync Offline Cache
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-geofac">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    <div class="callout-banner callout-warning">
+                        <strong>Facility Verification Boundary:</strong> Only records flagged <strong>Verified Operational</strong> come from ReliefX MySQL hospitals, shelters, or relief centres. Unverified OSM candidates are never treated as confirmed operational capacity.
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Facility Name</th>
+                                    <th>Type &amp; Bucket</th>
+                                    <th>GeoJSON [Lon, Lat]</th>
+                                    <th>Verification</th>
+                                    <th>Source &amp; Provenance</th>
+                                </tr>
+                            </thead>
+                            <tbody id="geofac-tbody">
+                                <tr><td colspan="5" class="text-center">Select tab or click Refresh to inspect MongoDB Atlas geo_facilities.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
+
+            <!-- ===============================================================
+                 AI INTELLIGENCE WORKSPACE (EMERGENCY REPORT DETAIL & TRIAGE)
+                 =============================================================== -->
+            <div id="ai-intelligence" class="tab-content">
+                <div class="ai-workspace-grid">
+                    <!-- Left Column: Submit Emergency Report + Report Queue -->
+                    <div style="display:flex; flex-direction:column; gap:16px;">
+                        <section class="cc-panel" aria-label="Submitted Emergency Reports Queue">
+                            <div class="panel-header" style="margin-bottom:12px;">
+                                <div>
+                                    <h3><i class="fas fa-inbox" style="color:var(--cc-accent);"></i> Emergency Reports</h3>
+                                    <div class="panel-subtitle" id="ai-queue-count-label">0 stored reports</div>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-ai-reports" title="Refresh reports">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+                                <input type="text" id="ai-search-reports" class="form-control" placeholder="Search report, location, #ID...">
+                                <div class="form-row-2">
+                                    <select id="ai-filter-priority" class="form-control">
+                                        <option value="">All Priorities</option>
+                                        <option value="Critical">Critical</option>
+                                        <option value="High">High</option>
+                                        <option value="Medium">Medium</option>
+                                        <option value="Low">Low</option>
+                                        <option value="Needs review">Needs review</option>
+                                    </select>
+                                    <select id="ai-filter-status" class="form-control">
+                                        <option value="">All Processing States</option>
+                                        <option value="Pending">Pending</option>
+                                        <option value="Completed">Analyzed</option>
+                                        <option value="Needs_Review">Needs Review</option>
+                                        <option value="Failed">Failed</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="report-queue-list" id="ai-reports-list">
+                                <div class="empty-state">
+                                    <i class="fas fa-inbox"></i>
+                                    No emergency reports yet. Submit one below to begin.
+                                </div>
+                            </div>
+                        </section>
+
+                        <details class="cc-panel erd-collapsible" id="ai-submit-collapsible" open>
+                            <summary class="erd-summary">
+                                <span><i class="fas fa-plus-circle" style="color:var(--cc-accent);"></i> Submit New Emergency Report</span>
+                                <i class="fas fa-chevron-down erd-chevron"></i>
+                            </summary>
+                            <form id="ai-report-submit-form" style="margin-top:14px;">
+                                <div class="form-group">
+                                    <label for="ai-raw-message">Emergency Description (Text or Audio Transcript)</label>
+                                    <textarea class="form-control" id="ai-raw-message" rows="3" placeholder="e.g., Severe flooding in Hojai, Assam. Around 100 people affected. 5 need medical help. Need 20 volunteers, 100 food packets, 200 water bottles and temporary shelter."></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label for="ai-audio-file">Or Upload Local Audio Recording (Offline STT: WAV, MP3, M4A, OGG, WEBM)</label>
+                                    <input type="file" class="form-control" id="ai-audio-file" accept="audio/*">
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label for="ai-channel">Source Channel</label>
+                                        <select class="form-control" id="ai-channel">
+                                            <option value="web">Web Report</option>
+                                            <option value="voice">Voice / Audio</option>
+                                            <option value="sms">SMS</option>
+                                            <option value="whatsapp">WhatsApp</option>
+                                            <option value="phone_call">Phone Call</option>
+                                            <option value="api">API</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="ai-reported-at">Date &amp; Time (Optional)</label>
+                                        <input type="datetime-local" class="form-control" id="ai-reported-at">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label for="ai-reporter-name">Reporter Name</label>
+                                        <input type="text" class="form-control" id="ai-reporter-name" placeholder="Optional">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="ai-reporter-contact">Contact / Phone</label>
+                                        <input type="text" class="form-control" id="ai-reporter-contact" placeholder="Optional">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="ai-location-text">Reported Location</label>
+                                    <input type="text" class="form-control" id="ai-location-text" placeholder="Leave blank if unknown">
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label for="ai-latitude">Latitude (Optional)</label>
+                                        <input type="number" step="0.000001" class="form-control" id="ai-latitude" placeholder="Only if verified">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="ai-longitude">Longitude (Optional)</label>
+                                        <input type="number" step="0.000001" class="form-control" id="ai-longitude" placeholder="Only if verified">
+                                    </div>
+                                </div>
+                                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                    <button type="submit" class="btn btn-primary" id="btn-submit-and-process" style="flex:1;">
+                                        <i class="fas fa-robot"></i> Submit &amp; Generate Response Plan
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" id="btn-submit-only">
+                                        Save Raw
+                                    </button>
+                                </div>
+                                <div id="ai-submit-status" class="callout-banner hidden" style="margin-top:10px; margin-bottom:0;"></div>
+                            </form>
+                        </details>
+                    </div>
+
+                    <!-- Right Column: Simplified Emergency Report Detail View -->
+                    <div id="ai-report-inspector">
+                        <div class="cc-panel" id="ai-empty-inspector">
+                            <div class="empty-state" style="padding:52px 24px;">
+                                <i class="fas fa-file-medical-alt" style="font-size:2rem; color:var(--cc-accent);"></i>
+                                <h3 style="color:var(--cc-text); margin-bottom:6px;">Select an Emergency Report</h3>
+                                <p style="max-width:440px; margin:0 auto;">
+                                    Choose a report from the queue or submit a new emergency report to review key details, required assistance, nearby facilities, and administrator actions.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div id="ai-inspector-content" class="hidden erd-stack">
+                            <!-- A. Clean Header -->
+                            <section class="cc-panel erd-header-panel" id="ai-report-header-card"></section>
+
+                            <!-- Main Two-Column Disaster Response Body -->
+                            <div class="erd-body-grid">
+                                <div class="erd-primary-col">
+                                    <!-- B. Emergency Overview -->
+                                    <section class="cc-panel" id="erd-overview-section"></section>
+
+                                    <!-- C. Required Assistance -->
+                                    <section class="cc-panel" id="erd-assistance-section"></section>
+
+                                    <!-- D. Location and Facilities -->
+                                    <section class="cc-panel" id="erd-location-section"></section>
+
+                                    <!-- 3. Consolidated Suggested Response Plan -->
+                                    <section class="cc-panel" id="erd-response-plan-section"></section>
+
+                                    <!-- 4. Locality-Aware Volunteer Matching (Closest Eligible First) -->
+                                    <section class="cc-panel" id="erd-locality-volunteers-section"></section>
+                                </div>
+
+                                <!-- E. Immediately Visible Consolidated Administrator Actions -->
+                                <aside class="erd-actions-col">
+                                    <section class="cc-panel erd-sticky-actions" id="erd-admin-actions-section"></section>
+                                </aside>
+                            </div>
+
+                            <!-- 4. Collapsed Technical Details & Audit History -->
+                            <section id="erd-technical-audit-section"></section>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===============================================================
+                 HAZARD ZONES EXPLORER (MONGODB ATLAS GEO_HAZARD_ZONES)
+                 =============================================================== -->
+            <div id="hazard-zones" class="tab-content">
+                <div class="callout-banner callout-warning">
+                    <strong>Hazard Governance Notice:</strong> Hazard boundaries stored in MongoDB Atlas (<code>geo_hazard_zones</code>) remain <em>Draft / Unverified</em> until formally verified by an authorized coordinator. Unverified boundaries indicate provisional exposure only.
+                </div>
+                <div class="table-container">
+                    <div class="table-header">
+                        <div>
+                            <h2><i class="fas fa-draw-polygon" style="color:var(--cc-high);"></i> Geospatial Hazard Boundaries Map</h2>
+                            <div class="panel-subtitle" id="hz-map-subtitle">Loading MongoDB Atlas hazard polygons...</div>
+                        </div>
+                        <div class="table-actions">
+                            <select id="filter-hz-type" class="search-box" style="width:auto;">
+                                <option value="">All Hazard Types</option>
+                                <option value="flood">Flood</option>
+                                <option value="earthquake">Earthquake</option>
+                                <option value="cyclone">Cyclone</option>
+                                <option value="landslide">Landslide</option>
+                                <option value="wildfire">Wildfire</option>
+                                <option value="drought">Drought</option>
+                            </select>
+                            <select id="filter-hz-verif" class="search-box" style="width:auto;">
+                                <option value="">All Verification States</option>
+                                <option value="Unverified">Unverified</option>
+                                <option value="Verified">Verified</option>
+                            </select>
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-refresh-hz">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    <div id="hazard-zones-map" class="map-frame" style="margin-bottom:16px;"></div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Zone ID &amp; Name</th>
+                                    <th>Hazard Type</th>
+                                    <th>Severity</th>
+                                    <th>Geometry Class</th>
+                                    <th>Status &amp; Verification</th>
+                                    <th>Source &amp; Provenance</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hazard-zones-tbody">
+                                <tr><td colspan="6" class="text-center">Loading hazard zones...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===============================================================
+                 IMPACT ANALYSIS CONSOLE (PHASE 3 STEP 4B)
+                 =============================================================== -->
+            <div id="impact-analysis" class="tab-content">
+                <div class="table-container">
+                    <div class="table-header">
+                        <div>
+                            <h2><i class="fas fa-bullseye" style="color:var(--cc-critical);"></i> Geospatial Disaster Impact Analysis Engine</h2>
+                            <div class="panel-subtitle">Read-only MongoDB Atlas spatial exposure across hazard polygons &amp; 2dsphere facilities</div>
+                        </div>
+                        <div class="table-actions">
+                            <select id="impact-mode-select" class="search-box" style="width:auto;">
+                                <option value="provisional">Provisional Mode (Includes Draft/Unverified Zones)</option>
+                                <option value="operational">Operational Mode (Active + Verified Observed Extent Only)</option>
+                            </select>
+                            <select id="impact-hazard-type" class="search-box" style="width:auto;">
+                                <option value="">All Hazard Types</option>
+                                <option value="flood">Flood</option>
+                                <option value="earthquake">Earthquake</option>
+                                <option value="cyclone">Cyclone</option>
+                                <option value="drought">Drought</option>
+                            </select>
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-run-impact-analysis">
+                                <i class="fas fa-play"></i> Run Analysis
+                            </button>
+                        </div>
+                    </div>
+                    <div id="impact-summary-cards" class="stats-container" style="margin-bottom:18px;"></div>
+                    <div id="impact-results-container">
+                        <div class="empty-state">Click "Run Analysis" or open this tab to compute live read-only geospatial impact exposure.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===============================================================
+                 LIVE RESPONSE OPERATIONS (APPROVED PLANS, DISPATCHES & NOTIFICATIONS)
+                 =============================================================== -->
+            <div id="live-response" class="tab-content">
+                <div class="table-container">
+                    <div class="table-header">
+                        <div>
+                            <h2><i class="fas fa-broadcast-tower" style="color:var(--cc-accent);"></i> Live Response Operations &amp; Dispatch Tracking</h2>
+                            <div class="panel-subtitle">Review AI response plans, execute approved assignments, and track deployment statuses through completion</div>
+                        </div>
+                        <div class="table-actions">
+                            <select id="filter-live-plan-status" class="search-box" style="width:auto;">
+                                <option value="">All Plan Statuses</option>
+                                <option value="Awaiting_Approval">Awaiting Approval</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Partially_Approved">Partially Approved</option>
+                                <option value="Executing">Executing</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Rejected">Rejected</option>
+                            </select>
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-refresh-live-plans">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Plan &amp; Incident</th>
+                                    <th>Priority</th>
+                                    <th>Plan Status</th>
+                                    <th>Deployment Progress</th>
+                                    <th>Linked Ops Req</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="live-plans-tbody">
+                                <tr><td colspan="6" class="text-center">Loading response plans...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===============================================================
+                 DRIVERS, VEHICLE READINESS & VOLUNTEER VERIFICATION REGISTRY
+                 =============================================================== -->
+            <div id="drivers-registry" class="tab-content">
+                <div class="table-container">
+                    <div class="table-header">
+                        <div>
+                            <h2><i class="fas fa-id-card" style="color:var(--cc-accent);"></i> Drivers Registry (Verified Availability)</h2>
+                            <div class="panel-subtitle">Vehicles are only proposed for dispatch when operational readiness and driver availability are confirmed</div>
+                        </div>
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-add-driver"><i class="fas fa-plus"></i> Register Driver</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-drivers"><i class="fas fa-sync-alt"></i> Refresh</button>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Driver</th>
+                                    <th>License</th>
+                                    <th>Location</th>
+                                    <th>Availability</th>
+                                    <th>Verification</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="drivers-tbody">
+                                <tr><td colspan="7" class="text-center">Loading drivers...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-header">
+                        <div>
+                            <h2><i class="fas fa-user-check" style="color:var(--cc-success);"></i> Volunteer Verification, Certifications &amp; Bulk Import</h2>
+                            <div class="panel-subtitle">Manage certifications, specializations, verification status, and bulk volunteer registration</div>
+                        </div>
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-bulk-import-vols"><i class="fas fa-file-import"></i> Bulk Import Volunteers</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-vol-registry"><i class="fas fa-sync-alt"></i> Refresh</button>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Volunteer</th>
+                                    <th>Skills &amp; Specialization</th>
+                                    <th>Certifications</th>
+                                    <th>Availability &amp; Area</th>
+                                    <th>Verification</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vol-registry-tbody">
+                                <tr><td colspan="7" class="text-center">Loading volunteer registry...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===============================================================
+                 UNIFIED IMMUTABLE AUDIT LOGS
+                 =============================================================== -->
+            <div id="audit-logs" class="tab-content">
+                <div class="table-container">
+                    <div class="table-header">
+                        <div>
+                            <h2><i class="fas fa-history" style="color:var(--cc-accent);"></i> Unified Immutable Audit Logs</h2>
+                            <div class="panel-subtitle">Combined AI intelligence decisions (<code>ai_processing_audit_logs</code>) &amp; relief operations audit trail (<code>operation_audit_logs</code>)</div>
+                        </div>
+                        <div class="table-actions">
+                            <input type="text" id="search-audit-logs" class="search-box" placeholder="Search action, actor, entity, notes...">
+                            <select id="filter-audit-source" class="search-box" style="width:auto;">
+                                <option value="all">All Sources</option>
+                                <option value="ai">Agent &amp; Response Plans</option>
+                                <option value="tools">Registered Tool Calls</option>
+                                <option value="operations">Operations Only</option>
+                            </select>
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-refresh-audit-logs">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Audit ID</th>
+                                    <th>Source</th>
+                                    <th>Entity</th>
+                                    <th>Action</th>
+                                    <th>Actor</th>
+                                    <th>Details</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audit-logs-tbody">
+                                <tr><td colspan="7" class="text-center">Loading audit logs...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===============================================================
+                 SYSTEM SETTINGS & CONNECTIVITY STATUS (READ-ONLY, ZERO SECRETS)
+                 =============================================================== -->
+            <div id="system-status" class="tab-content">
+                <div class="table-container">
+                    <div class="table-header">
+                        <div>
+                            <h2><i class="fas fa-server" style="color:var(--cc-accent);"></i> System Connectivity &amp; AI Runtime Status</h2>
+                            <div class="panel-subtitle">Read-only operational diagnostics · credentials, API keys, and connection URIs are never exposed</div>
+                        </div>
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-refresh-system-status">
+                                <i class="fas fa-sync-alt"></i> Re-check Connectivity
+                            </button>
+                        </div>
+                    </div>
+                    <div id="system-status-grid" class="viz-grid">
+                        <div class="empty-state">Loading live runtime diagnostics...</div>
+                    </div>
+                </div>
+            </div>
+            </main>
         </div>
     </div>
 
@@ -1660,26 +1667,28 @@
             let scheduled = false;
 
             const dependencyMap = {
-                users: ['stats', 'users', 'volunteers', 'requests'],
-                requests: ['stats', 'activities', 'requests', 'donations', 'dispatches', 'volunteers', 'operations'],
-                resources: ['stats', 'activities', 'resources', 'reliefcenters', 'opWorkspace'],
+                users: ['stats', 'intelligenceOverview', 'users', 'volunteers', 'requests'],
+                requests: ['stats', 'intelligenceOverview', 'activities', 'requests', 'donations', 'dispatches', 'volunteers', 'operations'],
+                resources: ['stats', 'intelligenceOverview', 'activities', 'resources', 'reliefcenters', 'opWorkspace'],
                 donations: ['stats', 'activities', 'donations'],
                 volunteers: ['stats', 'activities', 'volunteers', 'requests', 'operations', 'opWorkspace'],
-                reliefcenters: ['stats', 'reliefcenters', 'map'],
+                reliefcenters: ['stats', 'intelligenceOverview', 'reliefcenters', 'map'],
                 organizations: ['stats', 'organizations', 'vehicles', 'volunteers'],
                 vehicles: ['stats', 'activities', 'vehicles', 'dispatches', 'requests', 'operations', 'opWorkspace'],
                 dispatches: ['stats', 'activities', 'dispatches', 'vehicles', 'requests', 'operations', 'opWorkspace'],
-                hospitals: ['stats', 'hospitals', 'reliefcenters', 'map', 'opWorkspace'],
-                shelters: ['stats', 'shelters', 'reliefcenters', 'map', 'opWorkspace'],
-                disasters: ['stats', 'disasters', 'operations', 'map'],
-                operations: ['stats', 'activities', 'operations', 'disasters', 'requests', 'resources', 'volunteers', 'dispatches', 'map'],
-                facilities: ['stats', 'extFacilities', 'hospitals', 'shelters', 'reliefcenters', 'map', 'opWorkspace'],
-                all: ['stats', 'activities', 'users', 'volunteers', 'requests', 'resources', 'donations', 'reliefcenters', 'organizations', 'vehicles', 'dispatches', 'hospitals', 'shelters', 'disasters', 'operations', 'extFacilities', 'map']
+                hospitals: ['stats', 'intelligenceOverview', 'hospitals', 'reliefcenters', 'map', 'opWorkspace'],
+                shelters: ['stats', 'intelligenceOverview', 'shelters', 'reliefcenters', 'map', 'opWorkspace'],
+                disasters: ['stats', 'intelligenceOverview', 'disasters', 'operations', 'map'],
+                operations: ['stats', 'intelligenceOverview', 'activities', 'operations', 'disasters', 'requests', 'resources', 'volunteers', 'dispatches', 'map'],
+                facilities: ['stats', 'intelligenceOverview', 'extFacilities', 'geoFacilities', 'hospitals', 'shelters', 'reliefcenters', 'map', 'opWorkspace'],
+                intelligence: ['stats', 'intelligenceOverview', 'aiReports', 'aiRecs', 'auditLogs', 'requests'],
+                all: ['stats', 'intelligenceOverview', 'activities', 'users', 'volunteers', 'requests', 'resources', 'donations', 'reliefcenters', 'organizations', 'vehicles', 'dispatches', 'hospitals', 'shelters', 'disasters', 'operations', 'extFacilities', 'geoFacilities', 'aiReports', 'aiRecs', 'map']
             };
 
             function runTarget(target) {
                 switch (target) {
                     case 'stats': return loadDashboardStats();
+                    case 'intelligenceOverview': return window.ReliefXAgentEOC && window.ReliefXAgentEOC.loadOverview();
                     case 'activities': return loadRecentActivities();
                     case 'users': return loadUsers();
                     case 'volunteers': return loadVolunteers();
@@ -1696,6 +1705,10 @@
                     case 'operations': return window.DisasterOps && window.DisasterOps.loadReliefOperations();
                     case 'opWorkspace': return window.DisasterOps && window.DisasterOps.refreshOpenWorkspace();
                     case 'extFacilities': return window.DisasterOps && window.DisasterOps.loadExternalFacilities();
+                    case 'geoFacilities': return window.ReliefXAgentEOC && window.ReliefXAgentEOC.loadGeoFacilities();
+                    case 'aiReports': return window.ReliefXAgentEOC && window.ReliefXAgentEOC.loadReports();
+                    case 'aiRecs': return window.ReliefXAgentEOC && window.ReliefXAgentEOC.loadLivePlans();
+                    case 'auditLogs': return window.ReliefXAgentEOC && window.ReliefXAgentEOC.loadAuditLogs();
                     case 'map': {
                         const mapTab = document.getElementById('facility-map');
                         if (window.DisasterOps && mapTab && (mapTab.classList.contains('active') || window.__adminMapInitialized)) {
@@ -1867,96 +1880,195 @@
                 };
             }
 
-            // Setup logout button
+            // Setup logout buttons (sidebar + topbar)
+            const doLogout = async function () {
+                try {
+                    await fetch('/logout', { method: 'POST' });
+                } catch (e) { }
+                window.location.href = '/';
+            };
             const logoutItem = document.getElementById('sidebar-logout');
-            if (logoutItem) {
-                logoutItem.addEventListener('click', async function () {
-                    try {
-                        await fetch('/logout', { method: 'POST' });
-                    } catch (e) { }
-                    window.location.href = '/';
+            if (logoutItem) logoutItem.addEventListener('click', doLogout);
+            const topbarLogout = document.getElementById('topbar-logout-btn');
+            if (topbarLogout) topbarLogout.addEventListener('click', doLogout);
+
+            // Populate authenticated admin details in topbar
+            freshFetch('/check-auth')
+                .then(r => r.json())
+                .then(auth => {
+                    if (auth && auth.loggedIn && auth.user) {
+                        const nameEl = document.getElementById('admin-display-name');
+                        const roleEl = document.getElementById('admin-display-role');
+                        if (nameEl) nameEl.textContent = auth.user.name || auth.user.username || 'Administrator';
+                        if (roleEl) roleEl.textContent = `${auth.user.role || 'Admin'} · ${auth.user.username || auth.user.email || ''}`;
+                    }
+                })
+                .catch(() => {});
+
+            // Mobile sidebar drawer controls
+            const sidebarEl = document.getElementById('command-sidebar');
+            const backdropEl = document.getElementById('sidebar-backdrop');
+            const openDrawer = () => {
+                if (sidebarEl) sidebarEl.classList.add('open');
+                if (backdropEl) backdropEl.classList.add('open');
+            };
+            const closeDrawer = () => {
+                if (sidebarEl) sidebarEl.classList.remove('open');
+                if (backdropEl) backdropEl.classList.remove('open');
+            };
+            window.closeCommandDrawer = closeDrawer;
+            document.getElementById('mobile-menu-btn')?.addEventListener('click', openDrawer);
+            document.getElementById('sidebar-close-btn')?.addEventListener('click', closeDrawer);
+            backdropEl?.addEventListener('click', closeDrawer);
+
+            // Quick jump buttons (e.g., overview cards -> target tab)
+            document.querySelectorAll('[data-jump-tab]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-jump-tab');
+                    if (target && typeof window.navigateCommandTab === 'function') {
+                        window.navigateCommandTab(target);
+                    }
                 });
-            }
+            });
+
+            // Keyboard Escape closes modals, notification dropdown, and mobile drawer
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeAdminModal();
+                    const confirmModal = document.getElementById('confirm-modal');
+                    if (confirmModal) confirmModal.style.display = 'none';
+                    document.getElementById('notif-dropdown')?.classList.remove('open');
+                    closeDrawer();
+                }
+            });
         });
 
-        // Setup sidebar navigation
-        function setupSidebarNavigation() {
+        // Programmatic tab navigation used by sidebar, notifications & quick actions
+        function navigateCommandTab(tabName) {
+            if (!tabName) return;
+            if (tabName === 'home') {
+                window.location.href = '/';
+                return;
+            }
             const menuItems = document.querySelectorAll('.menu-item');
+            const targetMenu = document.querySelector(`.menu-item[data-tab="${tabName}"]`);
+
+            menuItems.forEach(i => i.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            if (targetMenu) {
+                targetMenu.classList.add('active');
+                const grpEl = document.getElementById('topbar-group');
+                const ttlEl = document.getElementById('topbar-title');
+                if (grpEl && targetMenu.dataset.group) grpEl.textContent = targetMenu.dataset.group;
+                if (ttlEl && targetMenu.dataset.title) ttlEl.textContent = targetMenu.dataset.title;
+            }
+
+            if (typeof window.closeCommandDrawer === 'function') {
+                window.closeCommandDrawer();
+            }
+
+            const tabContent = document.getElementById(tabName);
+            if (tabContent) {
+                tabContent.classList.add('active');
+
+                switch (tabName) {
+                    case 'dashboard':
+                        loadDashboardStats();
+                        loadRecentActivities();
+                        if (window.ReliefXAgentEOC) window.ReliefXAgentEOC.loadOverview();
+                        break;
+                    case 'ai-intelligence':
+                        if (window.ReliefXAgentEOC) window.ReliefXAgentEOC.loadReports();
+                        break;
+                    case 'live-response':
+                        if (window.ReliefXAgentEOC) window.ReliefXAgentEOC.loadLivePlans();
+                        break;
+                    case 'drivers-registry':
+                        if (window.ReliefXAgentEOC) {
+                            window.ReliefXAgentEOC.loadDrivers();
+                            window.ReliefXAgentEOC.loadVolunteerRegistry();
+                        }
+                        break;
+                    case 'hazard-zones':
+                        if (window.ReliefXAgentEOC) window.ReliefXAgentEOC.loadHazardZones();
+                        break;
+                    case 'impact-analysis':
+                        if (window.ReliefXAgentEOC) window.ReliefXAgentEOC.loadImpactAnalysis();
+                        break;
+                    case 'audit-logs':
+                        if (window.ReliefXAgentEOC) window.ReliefXAgentEOC.loadAuditLogs();
+                        break;
+                    case 'system-status':
+                        if (window.ReliefXAgentEOC) window.ReliefXAgentEOC.loadOverview();
+                        break;
+                    case 'users':
+                        loadUsers();
+                        break;
+                    case 'volunteers':
+                        loadVolunteers();
+                        break;
+                    case 'requests':
+                        loadRequests();
+                        break;
+                    case 'resources':
+                        loadResources();
+                        break;
+                    case 'donations':
+                        loadDonations();
+                        break;
+                    case 'reliefcenters':
+                        loadReliefCenters();
+                        break;
+                    case 'organizations':
+                        loadOrganizations();
+                        break;
+                    case 'vehicles':
+                        loadVehicles();
+                        loadDispatches();
+                        break;
+                    case 'hospitals':
+                        loadHospitals();
+                        break;
+                    case 'shelters':
+                        loadShelters();
+                        break;
+                    case 'disaster-ops':
+                        if (window.DisasterOps) {
+                            window.DisasterOps.loadDisasterEvents();
+                            window.DisasterOps.loadReliefOperations();
+                        }
+                        break;
+                    case 'facility-map':
+                        window.__adminMapInitialized = true;
+                        if (window.DisasterOps) {
+                            window.DisasterOps.loadExternalFacilities();
+                            window.DisasterOps.refreshAdminMap();
+                        }
+                        if (window.ReliefXAgentEOC) {
+                            window.ReliefXAgentEOC.loadGeoFacilities();
+                        }
+                        break;
+                }
+            }
+        }
+        window.navigateCommandTab = navigateCommandTab;
+
+        // Setup sidebar navigation (click + keyboard Enter/Space)
+        function setupSidebarNavigation() {
+            const menuItems = document.querySelectorAll('.menu-item[data-tab]');
 
             menuItems.forEach(item => {
-                item.addEventListener('click', function () {
-                    const tabName = this.getAttribute('data-tab');
-
-                    if (tabName === 'home') {
-                        window.location.href = '/';
-                        return;
-                    }
-
-                    // Remove active class from all menu items and tab content
-                    menuItems.forEach(i => i.classList.remove('active'));
-                    document.querySelectorAll('.tab-content').forEach(content => {
-                        content.classList.remove('active');
-                    });
-
-                    // Add active class to clicked item
-                    this.classList.add('active');
-
-                    // Show the corresponding tab content
-                    const tabContent = document.getElementById(tabName);
-                    if (tabContent) {
-                        tabContent.classList.add('active');
-
-                        // Load data for the specific tab
-                        switch (tabName) {
-                            case 'dashboard':
-                                loadDashboardStats();
-                                loadRecentActivities();
-                                break;
-                            case 'users':
-                                loadUsers();
-                                break;
-                            case 'volunteers':
-                                loadVolunteers();
-                                break;
-                            case 'requests':
-                                loadRequests();
-                                break;
-                            case 'resources':
-                                loadResources();
-                                break;
-                            case 'donations':
-                                loadDonations();
-                                break;
-                            case 'reliefcenters':
-                                loadReliefCenters();
-                                break;
-                            case 'organizations':
-                                loadOrganizations();
-                                break;
-                            case 'vehicles':
-                                loadVehicles();
-                                loadDispatches();
-                                break;
-                            case 'hospitals':
-                                loadHospitals();
-                                break;
-                            case 'shelters':
-                                loadShelters();
-                                break;
-                            case 'disaster-ops':
-                                if (window.DisasterOps) {
-                                    window.DisasterOps.loadDisasterEvents();
-                                    window.DisasterOps.loadReliefOperations();
-                                }
-                                break;
-                            case 'facility-map':
-                                window.__adminMapInitialized = true;
-                                if (window.DisasterOps) {
-                                    window.DisasterOps.loadExternalFacilities();
-                                    window.DisasterOps.refreshAdminMap();
-                                }
-                                break;
-                        }
+                const activate = function () {
+                    navigateCommandTab(this.getAttribute('data-tab'));
+                };
+                item.addEventListener('click', activate);
+                item.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        activate.call(this);
                     }
                 });
             });
@@ -1964,10 +2076,12 @@
 
         // Setup back navigation
         function setupBackNavigation() {
-            // Set up back button
-            document.querySelector('.back-btn').addEventListener('click', function () {
-                window.location.href = '/';
-            });
+            const backBtn = document.querySelector('.back-btn');
+            if (backBtn) {
+                backBtn.addEventListener('click', function () {
+                    window.location.href = '/';
+                });
+            }
         }
 
         // Setup modal handling
@@ -2052,6 +2166,7 @@
                     setText('total-shelters', data.totalShelters || 0);
                     setText('total-orgs', data.totalOrganizations || 0);
                     setText('total-facilities', (data.totalHospitals || 0) + (data.totalShelters || 0));
+                    setText('nav-badge-requests', data.totalRequests || 0);
                 })
                 .catch(error => {
                     console.error('Error loading dashboard stats:', error);
@@ -2122,14 +2237,14 @@
                         return;
                     }
 
-                    users.forEach(user => {
+                    users.forEach((user, index) => {
                         const row = document.createElement('tr');
                         row.innerHTML = `
-                            <td>${user.user_id}</td>
+                            <td>${index + 1}</td>
                             <td>${user.fname}</td>
                             <td>${user.email}</td>
                             <td>${user.username}</td>
-                            <td><span class="status-badge" style="background:#e2e8f0; color:#2d3748;">${user.role || 'Victim'}</span></td>
+                            <td><span class="status-badge badge-explicit">${user.role || 'Victim'}</span></td>
                             <td class="actions">
                                 <span class="action-btn view-btn" title="View User" data-id="${user.user_id}"><i class="fas fa-eye"></i></span>
                                 <span class="action-btn edit-btn" title="Edit User" data-id="${user.user_id}"><i class="fas fa-edit"></i></span>
@@ -2490,7 +2605,7 @@
                         const row = document.createElement('tr');
                         const isLowStock = resource.quantity <= 10;
                         const statusBadge = isLowStock
-                            ? '<span class="status-badge" style="background:#fed7d7; color:#c53030;">Low Stock</span>'
+                            ? '<span class="status-badge status-critical">Low Stock</span>'
                             : '<span class="status-badge status-approved">Adequate</span>';
 
                         row.innerHTML = `
@@ -2561,7 +2676,7 @@
                             <td>${donation.donation_id}</td>
                             <td><strong>${donation.donar_name}</strong><br><small style="color:var(--text-light);">${donation.donar_organization_name || 'Individual'}</small></td>
                             <td>${donation.donar_email || 'N/A'}<br><small style="color:var(--text-light);">${donation.donar_phone || ''}</small></td>
-                            <td><span class="status-badge" style="background:#e2e8f0; color:#2d3748;">${donation.donation_type}</span></td>
+                            <td><span class="status-badge badge-explicit">${donation.donation_type}</span></td>
                             <td>${amountDisplay}</td>
                             <td>${targetRequest}</td>
                             <td><span class="status-badge status-${donation.status ? donation.status.toLowerCase() : 'sent'}">${donation.status}</span></td>
@@ -2938,7 +3053,7 @@
                         row.innerHTML = `
                             <td>${org.organization_id}</td>
                             <td><strong>${org.organization_name}</strong></td>
-                            <td><span class="status-badge" style="background:#e2e8f0; color:#2d3748;">${org.organization_type}</span></td>
+                            <td><span class="status-badge badge-explicit">${org.organization_type}</span></td>
                             <td>${org.contact_person}</td>
                             <td>${org.cp_email}</td>
                             <td>${org.cp_phone}</td>
@@ -2982,13 +3097,13 @@
 
                     hospitals.forEach(hospital => {
                         const pct = hospital.capacity > 0 ? Math.round((hospital.current_occupancy / hospital.capacity) * 100) : 0;
-                        const utilStyle = pct >= 90 ? 'background:#ffcdd2; color:#c62828;' : (pct >= 75 ? 'background:#fff9c4; color:#f57f17;' : 'background:#c8e6c9; color:#2e7d32;');
+                        const utilClass = pct >= 90 ? 'status-critical' : (pct >= 75 ? 'status-medium' : 'status-approved');
                         const row = document.createElement('tr');
                         row.innerHTML = `
                             <td>${hospital.hospital_id}</td>
                             <td><strong>${hospital.name}</strong></td>
                             <td>${hospital.current_occupancy} / ${hospital.capacity} beds</td>
-                            <td><span class="status-badge" style="${utilStyle}">${pct}% full</span></td>
+                            <td><span class="status-badge ${utilClass}">${pct}% full</span></td>
                             <td>${hospital.contact_person || 'N/A'}</td>
                             <td>${hospital.phone}</td>
                             <td>${hospital.location}</td>
@@ -3031,13 +3146,13 @@
 
                     shelters.forEach(shelter => {
                         const pct = shelter.capacity > 0 ? Math.round((shelter.current_occupancy / shelter.capacity) * 100) : 0;
-                        const utilStyle = pct >= 90 ? 'background:#ffcdd2; color:#c62828;' : (pct >= 75 ? 'background:#fff9c4; color:#f57f17;' : 'background:#c8e6c9; color:#2e7d32;');
+                        const utilClass = pct >= 90 ? 'status-critical' : (pct >= 75 ? 'status-medium' : 'status-approved');
                         const row = document.createElement('tr');
                         row.innerHTML = `
                             <td>${shelter.shelter_id}</td>
                             <td><strong>${shelter.name}</strong></td>
                             <td>${shelter.current_occupancy} / ${shelter.capacity} people</td>
-                            <td><span class="status-badge" style="${utilStyle}">${pct}% full</span></td>
+                            <td><span class="status-badge ${utilClass}">${pct}% full</span></td>
                             <td>${shelter.contact_person || 'N/A'}</td>
                             <td>${shelter.phone}</td>
                             <td>${shelter.address}</td>
@@ -4340,6 +4455,8 @@
         }
     </script>
     <script src="/js/disaster-operations.js"></script>
+    <script src="/js/agentic-eoc.js"></script>
+    <script src="/js/volunteer-management.js"></script>
 </body>
 
 </html>

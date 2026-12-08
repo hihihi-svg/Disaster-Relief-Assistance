@@ -17,6 +17,7 @@ yarn-error.log*
 .tmp/
 tmp/
 .cache/
+uploads/
 
 # Generated test artifacts and coverage
 coverage/

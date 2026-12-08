@@ -6,6 +6,10 @@ const bcrypt = require('bcrypt');
 const session = require('express-session');
 const db = require('./db');
 const { createDisasterOperationsRouter } = require('./routes/disasterOperationsRoutes');
+const {
+    createEmergencyReportIntakeRouter,
+    createAgenticResponseAdminRouter
+} = require('./routes/agenticResponseRoutes');
 const { syncVolunteerMissionStatus, syncVolunteersForRequest } = require('./services/operationsService');
 const { parseCoordinate } = require('./services/disasterIngestionService');
 const app = express();
@@ -15,8 +19,8 @@ const port = process.env.PORT || 3000;
 app.set('etag', false);
 
 // Middleware
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+app.use(express.json({ limit: '20mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Enforce fresh database reads (no stale browser/proxy cache) on API & dynamic endpoints
@@ -94,8 +98,9 @@ const isAuthenticated = (req, res, next) => {
 };
 
 const isAdmin = (req, res, next) => {
+    const wantsJson = req.xhr || req.headers['content-type']?.includes('application/json') || req.headers.accept?.includes('application/json') || (req.path || '').startsWith('/dashboard/');
     if (!req.session || !req.session.user || !req.session.user.user_id) {
-        if (req.xhr || req.headers['content-type']?.includes('application/json') || req.path.startsWith('/dashboard/')) {
+        if (wantsJson) {
             return res.status(401).json({ error: 'Unauthorized: Authentication required' });
         }
         return res.redirect('/login');
@@ -103,7 +108,7 @@ const isAdmin = (req, res, next) => {
     if (req.session.user.role === 'Admin') {
         return next();
     }
-    if (req.xhr || req.headers['content-type']?.includes('application/json') || req.path.startsWith('/dashboard/')) {
+    if (wantsJson) {
         return res.status(403).json({ error: 'Forbidden: Administrator privileges required' });
     }
     res.status(403).send('Forbidden: Administrator privileges required.');
@@ -143,10 +148,14 @@ app.get('/volunteer-portal', isAuthenticated, (req, res) => res.sendFile(path.jo
 app.get('/about', (req, res) => res.sendFile(path.join(__dirname, 'about.html')));
 app.get('/reliefcenters', (req, res) => res.sendFile(path.join(__dirname, 'reliefcenters.html')));
 
+// Channel-agnostic emergency report intake (offline-first MySQL persistence)
+app.use('/api/emergency-reports', createEmergencyReportIntakeRouter(db));
+
 // Dashboard administrative access guard (protects HTML page and all /dashboard/* endpoints)
 app.use('/dashboard', isAdmin);
 app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'dashboard.html')));
 app.use('/dashboard', createDisasterOperationsRouter(db));
+app.use('/dashboard/agent', createAgenticResponseAdminRouter(db));
 
 // Test DB connection
 app.get('/test-db', async (req, res) => {
