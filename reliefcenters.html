@@ -604,6 +604,15 @@ function toggleFormFields() {
     if (formType === 'resource' && resourceForm) resourceForm.classList.remove('hidden');
 }
 
+function buildOsmLinkBadge(osmId) {
+    if (!osmId) return '';
+    const clean = String(osmId).trim();
+    if (/^(node|way|relation)\/\d+$/i.test(clean)) {
+        return ` <a href="https://www.openstreetmap.org/${clean.toLowerCase()}" target="_blank" rel="noopener" style="font-size:0.72rem; padding:2px 6px; border-radius:4px; background:#dcfce7; color:#166534; text-decoration:none; font-weight:600;">OSM (${clean})</a>`;
+    }
+    return ' <span style="font-size:0.72rem; padding:2px 6px; border-radius:4px; background:#dcfce7; color:#166534; font-weight:600;">OpenStreetMap</span>';
+}
+
 // Fetch/display hospitals
 async function fetchHospitals() {
     try {
@@ -613,12 +622,16 @@ async function fetchHospitals() {
         if (!tbody) return;
         tbody.innerHTML = data.length ? '' : '<tr><td colspan="6" class="no-data">No hospitals available</td>';
         data.forEach(h => {
-            const pct = h.occupancy_ratio !== undefined ? h.occupancy_ratio : (h.capacity > 0 ? Math.round((h.current_occupancy / h.capacity) * 100) : 0);
+            const cap = Number(h.capacity || 0);
+            const occ = Number(h.current_occupancy || 0);
+            const pct = cap > 0 ? Math.round((occ / cap) * 100) : 0;
+            const capCell = cap > 0 ? cap : (h.osm_id ? '<span style="color:#64748b; font-size:0.84rem;">Unverified (OSM)</span>' : 'Pending');
+            const occCell = cap > 0 ? `${occ} (${pct}% full)` : '<span style="color:#64748b; font-size:0.84rem;">Not reported</span>';
             const row = document.createElement('tr');
             row.innerHTML = `
-                <td>${h.name || '-'}</td>
-                <td>${h.capacity ?? '-'}</td>
-                <td>${h.current_occupancy ?? 0} (${pct}% full)</td>
+                <td>${h.name || '-'}${buildOsmLinkBadge(h.osm_id)}</td>
+                <td>${capCell}</td>
+                <td>${occCell}</td>
                 <td>${h.contact_person || '-'}</td>
                 <td>${h.phone || '-'}</td>
                 <td>${h.location || '-'}</td>`;
@@ -638,12 +651,16 @@ async function fetchShelters() {
         if (!tbody) return;
         tbody.innerHTML = data.length ? '' : '<tr><td colspan="6" class="no-data">No shelters available</td>';
         data.forEach(s => {
-            const pct = s.occupancy_ratio !== undefined ? s.occupancy_ratio : (s.capacity > 0 ? Math.round((s.current_occupancy / s.capacity) * 100) : 0);
+            const cap = Number(s.capacity || 0);
+            const occ = Number(s.current_occupancy || 0);
+            const pct = cap > 0 ? Math.round((occ / cap) * 100) : 0;
+            const capCell = cap > 0 ? cap : (s.osm_id ? '<span style="color:#64748b; font-size:0.84rem;">Unverified (OSM)</span>' : 'Pending');
+            const occCell = cap > 0 ? `${occ} (${pct}% full)` : '<span style="color:#64748b; font-size:0.84rem;">Not reported</span>';
             const row = document.createElement('tr');
             row.innerHTML = `
-                <td>${s.name || '-'}</td>
-                <td>${s.capacity ?? '-'}</td>
-                <td>${s.current_occupancy ?? 0} (${pct}% full)</td>
+                <td>${s.name || '-'}${buildOsmLinkBadge(s.osm_id)}</td>
+                <td>${capCell}</td>
+                <td>${occCell}</td>
                 <td>${s.contact_person || '-'}</td>
                 <td>${s.phone || '-'}</td>
                 <td>${s.address || '-'}</td>`;

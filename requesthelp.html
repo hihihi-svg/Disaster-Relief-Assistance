@@ -438,9 +438,13 @@
                         
                         // Set styles based on status and priority
                         let statusStyle = '';
-                        switch(request.status.toLowerCase()) {
+                        switch(String(request.status || '').toLowerCase()) {
                             case 'pending':
+                            case 'pending approval':
                                 statusStyle = 'color: #f39c12;';
+                                break;
+                            case 'approved':
+                                statusStyle = 'color: #0284c7;';
                                 break;
                             case 'processing':
                                 statusStyle = 'color: #3498db;';
@@ -448,10 +452,14 @@
                             case 'completed':
                                 statusStyle = 'color: #2ecc71;';
                                 break;
+                            case 'rejected':
+                            case 'cancelled':
+                                statusStyle = 'color: #e74c3c;';
+                                break;
                         }
                         
                         let priorityStyle = '';
-                        switch(request.priority.toLowerCase()) {
+                        switch(String(request.priority || '').toLowerCase()) {
                             case 'low':
                                 priorityStyle = 'color: #7f8c8d;';
                                 break;
@@ -466,19 +474,21 @@
                                 break;
                         }
                         
+                        const actionHtml = request.is_emergency_report
+                            ? `<a href="/checkstatus?email=${encodeURIComponent(email)}" class="edit-btn" style="text-decoration:none; display:inline-block;">Track Status</a>`
+                            : `<button class="edit-btn" onclick="editRequest(${request.request_id})">Edit</button>
+                               <button class="delete-btn" onclick="deleteRequest(${request.request_id})">Delete</button>`;
+
                         const row = document.createElement('tr');
                         row.innerHTML = `
                             <td style="padding: 10px; border-bottom: 1px solid var(--border-color);">${request.request_id}</td>
                             <td style="padding: 10px; border-bottom: 1px solid var(--border-color);">${request.victim_name}</td>
-                            <td style="padding: 10px; border-bottom: 1px solid var(--border-color);">${request.resource_name}</td>
+                            <td style="padding: 10px; border-bottom: 1px solid var(--border-color);">${request.resource_name}${request.location ? `<br><small style="opacity:0.75;">${request.location}</small>` : ''}</td>
                             <td style="padding: 10px; border-bottom: 1px solid var(--border-color);">${request.quantity}</td>
                             <td style="padding: 10px; border-bottom: 1px solid var(--border-color); text-transform: capitalize; font-weight: bold; ${statusStyle}">${request.status}</td>
                             <td style="padding: 10px; border-bottom: 1px solid var(--border-color); text-transform: capitalize; ${priorityStyle}">${request.priority}</td>
                             <td style="padding: 10px; border-bottom: 1px solid var(--border-color);">${formattedDate}</td>
-                            <td style="padding: 10px; border-bottom: 1px solid var(--border-color);">
-                                <button class="edit-btn" onclick="editRequest(${request.request_id})">Edit</button>
-                                <button class="delete-btn" onclick="deleteRequest(${request.request_id})">Delete</button>
-                            </td>
+                            <td style="padding: 10px; border-bottom: 1px solid var(--border-color);">${actionHtml}</td>
                         `;
                         tableBody.appendChild(row);
                     });

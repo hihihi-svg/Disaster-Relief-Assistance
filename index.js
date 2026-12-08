@@ -34,6 +34,7 @@ app.use((req, res, next) => {
         p === '/get-requests' ||
         p.startsWith('/get-request/') ||
         p.startsWith('/request-history/') ||
+        p.startsWith('/emergency-report-status/') ||
         p === '/hospitals' ||
         p === '/shelters' ||
         p === '/resources' ||
@@ -346,7 +347,7 @@ app.post('/submit-request', async (req, res) => {
     }
 });
 
-// Get requests by email (single instance)
+// Get requests by email (merges operational requests AND user-submitted emergency reports with live plan status)
 app.get('/get-requests', async (req, res) => {
     const email = req.query.email;
 
@@ -365,9 +366,141 @@ app.get('/get-requests', async (req, res) => {
             ORDER BY r.requested_date DESC
         `, [email]);
 
-        res.json(results);
+        const combined = Array.isArray(results) ? results.map(r => ({ ...r, is_emergency_report: false })) : [];
+
+        // Also include emergency reports submitted via the homepage text/audio intake (not yet linked to a `requests` row)
+        try {
+            const [erRows] = await db.query(`
+                SELECT er.report_id, er.reporter_name, er.reporter_contact, er.raw_message,
+                       er.reported_location_text, er.reported_at, er.ai_processing_status, er.linked_request_id,
+                       COALESCE(u.fname, er.reporter_name, 'Reporter') AS display_name,
+                       rp.plan_id, rp.emergency_title, rp.disaster_type, rp.location_text,
+                       rp.priority AS plan_priority, rp.plan_status, rp.emergency_summary,
+                       (SELECT COUNT(*) FROM response_plan_actions rpa WHERE rpa.plan_id = rp.plan_id) AS actions_count
+                FROM emergency_reports er
+                LEFT JOIN users u ON er.submitted_by_user_id = u.user_id
+                LEFT JOIN response_plans rp ON rp.plan_id = (
+                    SELECT MAX(p2.plan_id) FROM response_plans p2 WHERE p2.report_id = er.report_id
+                )
+                WHERE (LOWER(u.email) = LOWER(?) OR LOWER(er.reporter_contact) = LOWER(?))
+                  AND er.linked_request_id IS NULL
+                ORDER BY er.reported_at DESC
+                LIMIT 50
+            `, [email, email]);
+
+            const statusMap = {
+                Proposed: 'Pending Approval',
+                Awaiting_Approval: 'Pending Approval',
+                Approved: 'Approved',
+                Partially_Approved: 'Approved',
+                Executing: 'Processing',
+                Completed: 'Completed',
+                Rejected: 'Rejected',
+                Cancelled: 'Cancelled'
+            };
+
+            if (Array.isArray(erRows)) {
+                for (const er of erRows) {
+                    const mappedStatus = er.plan_status ? (statusMap[er.plan_status] || er.plan_status) : 'Pending';
+                    const disLabel = er.disaster_type && er.disaster_type !== 'unknown'
+                        ? `${er.disaster_type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())} Relief`
+                        : 'Emergency Assistance';
+                    combined.push({
+                        request_id: `ER-${er.report_id}`,
+                        report_id: er.report_id,
+                        plan_id: er.plan_id || null,
+                        is_emergency_report: true,
+                        victim_name: er.display_name,
+                        resource_name: `${disLabel} (AI Plan)`,
+                        quantity: Number(er.actions_count || 1),
+                        priority: String(er.plan_priority || 'MEDIUM').toUpperCase(),
+                        location: er.location_text || er.reported_location_text || 'Location pending',
+                        additional_notes: er.emergency_summary || er.raw_message,
+                        requested_date: er.reported_at,
+                        status: mappedStatus,
+                        plan_status: er.plan_status || 'Pending'
+                    });
+                }
+            }
+        } catch (_) {
+            // Gracefully ignore when running against minimal Phase 1/2 mock DBs without emergency_reports
+        }
+
+        combined.sort((a, b) => new Date(b.requested_date || 0).getTime() - new Date(a.requested_date || 0).getTime());
+        res.json(combined);
     } catch (error) {
         console.error('Error fetching requests:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// Status history timeline for a user-submitted emergency report (used on /checkstatus)
+app.get('/emergency-report-status/:reportId', async (req, res) => {
+    const reportId = parseInt(req.params.reportId, 10);
+    const email = String(req.query.email || '').trim().toLowerCase();
+    const sessUser = req.session && req.session.user;
+
+    if (!Number.isInteger(reportId) || reportId <= 0) {
+        return res.status(400).json({ error: 'Valid report ID required' });
+    }
+
+    try {
+        const [rows] = await db.query(`
+            SELECT er.report_id, er.submitted_by_user_id, er.reporter_contact, u.email AS owner_email
+            FROM emergency_reports er
+            LEFT JOIN users u ON er.submitted_by_user_id = u.user_id
+            WHERE er.report_id = ?
+        `, [reportId]);
+        if (rows.length === 0) return res.status(404).json({ error: 'Emergency report not found' });
+        const rep = rows[0];
+
+        const isAdminUser = sessUser && sessUser.role === 'Admin';
+        const isSessionOwner = sessUser && (
+            (rep.submitted_by_user_id && Number(rep.submitted_by_user_id) === Number(sessUser.user_id)) ||
+            (rep.owner_email && rep.owner_email.toLowerCase() === String(sessUser.email || '').toLowerCase()) ||
+            (rep.reporter_contact && rep.reporter_contact.toLowerCase() === String(sessUser.email || '').toLowerCase())
+        );
+        const isEmailMatch = email && (
+            (rep.owner_email && rep.owner_email.toLowerCase() === email) ||
+            (rep.reporter_contact && rep.reporter_contact.toLowerCase() === email)
+        );
+
+        if (!isAdminUser && !isSessionOwner && !isEmailMatch) {
+            return res.status(403).json({ error: 'Forbidden: You can only view status history for your own emergency report' });
+        }
+
+        const [logs] = await db.query(`
+            SELECT action, created_at, details_json
+            FROM ai_processing_audit_logs
+            WHERE report_id = ?
+            ORDER BY created_at DESC, audit_id DESC
+            LIMIT 25
+        `, [reportId]);
+
+        const labelMap = {
+            report_submitted: 'Emergency Report Submitted',
+            agent_response_plan_generated: 'AI Response Plan Generated (Awaiting Coordinator Approval)',
+            plan_volunteers_added: 'Local Volunteers Added to Response Plan',
+            plan_action_approved: 'Relief Action Approved',
+            plan_action_rejected: 'Relief Action Rejected',
+            response_plan_approved: 'Full Response Plan Approved by Coordinator',
+            response_plan_rejected: 'Response Plan Rejected',
+            response_plan_executed: 'Relief Dispatches & Resource Allocations Executed',
+            dispatch_action_status_updated: 'Field Dispatch Progress Updated'
+        };
+
+        res.json(logs.map(l => {
+            let det = {};
+            try { det = typeof l.details_json === 'string' ? JSON.parse(l.details_json) : (l.details_json || {}); } catch (_) {}
+            return {
+                old_status: null,
+                new_status: labelMap[l.action] || l.action,
+                changed_at: l.created_at,
+                notes: det.notes || det.planStatus || (det.proposedActionsCount ? `${det.proposedActionsCount} relief action(s) proposed` : '')
+            };
+        }));
+    } catch (error) {
+        console.error('Error fetching emergency report status history:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
 });
@@ -1482,7 +1615,7 @@ app.use((req, res, next) => {
 app.get('/hospitals', async (req, res) => {
     try {
         const [results] = await db.query(`
-            SELECT hospital_id, name, capacity, current_occupancy, contact_person, phone, location, latitude, longitude
+            SELECT hospital_id, name, capacity, current_occupancy, contact_person, phone, location, latitude, longitude, osm_id
             FROM hospitals
             ORDER BY hospital_id DESC
         `);
@@ -1500,7 +1633,7 @@ app.get('/hospitals', async (req, res) => {
 app.get('/shelters', async (req, res) => {
     try {
         const [results] = await db.query(`
-            SELECT shelter_id, name, capacity, current_occupancy, contact_person, phone, address, latitude, longitude
+            SELECT shelter_id, name, capacity, current_occupancy, contact_person, phone, address, latitude, longitude, osm_id
             FROM shelters
             ORDER BY shelter_id DESC
         `);

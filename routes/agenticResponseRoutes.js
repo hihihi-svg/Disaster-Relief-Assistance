@@ -111,7 +111,19 @@ function createEmergencyReportIntakeRouter(db, options = {}) {
 
     router.post('/', async (req, res) => {
         try {
-            const actorUserId = (req.session && req.session.user && req.session.user.user_id) || null;
+            const sessUser = (req.session && req.session.user) || null;
+            let actorUserId = (sessUser && sessUser.user_id) || null;
+            const rawContact = String(req.body?.reporterContact || req.body?.reporter_contact || '').trim();
+            const rawName = String(req.body?.reporterName || req.body?.reporter_name || '').trim();
+            const effectiveContact = rawContact || (sessUser && sessUser.email) || null;
+            const effectiveName = rawName || (sessUser && sessUser.name) || null;
+
+            // Link to existing user account when reporter provides their registered email
+            if (!actorUserId && effectiveContact && effectiveContact.includes('@')) {
+                const [uMatch] = await db.query('SELECT user_id FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1', [effectiveContact]).catch(() => [[]]);
+                if (uMatch && uMatch[0]) actorUserId = uMatch[0].user_id;
+            }
+
             const hasAudio = Boolean(req.body && req.body.audioBase64);
             let savedAudio = null;
             let sttResult = null;
@@ -139,6 +151,8 @@ function createEmergencyReportIntakeRouter(db, options = {}) {
 
             const created = await insertRawEmergencyReport(db, {
                 ...req.body,
+                reporterName: effectiveName,
+                reporterContact: effectiveContact,
                 channel: hasAudio ? 'voice' : (req.body?.channel || 'web'),
                 rawMessage: textToStore
             }, actorUserId);

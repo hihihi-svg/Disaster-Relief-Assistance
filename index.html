@@ -771,22 +771,39 @@
     <section class="map-section">
         <div class="container">
             <div class="section-title">
-                <h2>Verified Relief Centers, Hospitals &amp; Shelters</h2>
-                <p>Live public facility directory and interactive map synchronized with MySQL. No victim personal information is displayed.</p>
+                <h2>Verified Relief Centers, Hospitals &amp; Shelters Across Karnataka</h2>
+                <p>Live public facility directory and interactive map synchronized with MySQL &amp; OpenStreetMap (Overpass API, ODbL &copy; OpenStreetMap contributors). Capacities for OpenStreetMap-sourced facilities are explicitly shown as unverified unless confirmed by an administrator.</p>
             </div>
             <div class="map-container">
                 <div class="map-box" id="map"></div>
                 <div class="map-info">
-                    <h3>Live Relief Facilities Directory</h3>
-                    <ul class="relief-centers" id="publicFacilitiesList">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                        <h3 style="margin:0;">Live Karnataka Facilities Directory</h3>
+                        <span id="publicFacCount" style="font-size:0.78rem; color:#475569; font-weight:600;">Loading...</span>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                        <input type="text" id="publicFacSearch" placeholder="Search city, district, hospital, shelter..." style="flex:1; min-width:150px; padding:6px 9px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.82rem;">
+                        <select id="publicFacTypeFilter" style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.82rem;">
+                            <option value="">All Types</option>
+                            <option value="hospital">Hospitals &amp; Clinics</option>
+                            <option value="shelter">Shelters &amp; Halls</option>
+                            <option value="center">Relief Centres</option>
+                        </select>
+                        <select id="publicFacSourceFilter" style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.82rem;">
+                            <option value="">All Sources</option>
+                            <option value="osm">OpenStreetMap Only</option>
+                        </select>
+                    </div>
+                    <ul class="relief-centers" id="publicFacilitiesList" style="max-height:400px; overflow-y:auto; padding-right:4px;">
                         <li class="relief-center">
                             <div class="relief-center-info">
                                 <h4>Loading live facilities from database...</h4>
                             </div>
                         </li>
                     </ul>
-                    <div style="margin-top: 1rem;">
-                        <a href="/reliefcenters" class="btn btn-primary" style="font-size:0.9rem; padding:0.55rem 1.1rem;">View Full Facility Directory</a>
+                    <div style="margin-top: 1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <a href="/reliefcenters" class="btn btn-primary" style="font-size:0.88rem; padding:0.5rem 1rem;">View Full Facility Directory</a>
+                        <small style="color:#64748b; font-size:0.74rem;">Map &amp; OSM records &copy; OpenStreetMap contributors (ODbL)</small>
                     </div>
                 </div>
             </div>
@@ -1080,32 +1097,56 @@
                 (md.active_operations || []).forEach(o => addPin(o.latitude, o.longitude, opIcon,
                     `<div style="min-width:190px;"><h4 style="color:#d97706;">${escHtml(o.operation_name)}</h4><p><strong>${escHtml(o.disaster_type)}</strong> · Severity: ${escHtml(o.severity)}</p><p>Districts: ${escHtml(o.affected_districts)}</p></div>`));
 
+                const buildOsmBadge = (osmId) => {
+                    if (!osmId) return '<span style="font-size:0.68rem; padding:1px 6px; border-radius:4px; background:#f1f5f9; color:#475569; margin-left:4px;">Admin Registered</span>';
+                    const clean = String(osmId).trim();
+                    const href = /^(node|way|relation)\/\d+$/i.test(clean) ? `https://www.openstreetmap.org/${clean.toLowerCase()}` : null;
+                    return href
+                        ? `<a href="${href}" target="_blank" rel="noopener" onclick="event.stopPropagation();" style="font-size:0.68rem; padding:1px 6px; border-radius:4px; background:#dcfce7; color:#166534; text-decoration:none; margin-left:4px; font-weight:600;">OSM (${escHtml(clean)})</a>`
+                        : `<span style="font-size:0.68rem; padding:1px 6px; border-radius:4px; background:#dcfce7; color:#166534; margin-left:4px; font-weight:600;">OpenStreetMap</span>`;
+                };
+
+                const fmtCapacityText = (occ, cap, osmId, label) => {
+                    const c = Number(cap || 0);
+                    const o = Number(occ || 0);
+                    if (c <= 0) return osmId ? 'Capacity: Unverified (OpenStreetMap source)' : 'Capacity: Pending assessment';
+                    return `${label}: ${o} / ${c} (${Math.round((o / c) * 100)}% full)`;
+                };
+
                 (md.hospitals || []).forEach(h => {
+                    const capTxt = fmtCapacityText(h.current_occupancy, h.capacity, h.osm_id, 'Beds');
                     const marker = addPin(h.latitude, h.longitude, hospitalIcon,
-                        `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(h.name)}</h4><p>${escHtml(h.location)}</p><p>Occupancy: ${h.current_occupancy}/${h.capacity} (${h.occupancy_ratio}% full)</p><p>Contact: ${escHtml(h.phone || 'N/A')}</p></div>`);
+                        `<div style="min-width:200px;"><h4 style="color:#2b6cb0;">${escHtml(h.name)}</h4><p>${escHtml(h.location)}</p><p>${escHtml(capTxt)}</p><p>Contact: ${escHtml(h.phone || 'Not listed')}</p>${h.osm_id ? `<p><small>Source: OpenStreetMap (${escHtml(h.osm_id)}, ODbL)</small></p>` : ''}</div>`);
                     if (marker) {
                         mappedDirectoryEntries.push({
                             marker,
+                            type: 'hospital',
+                            isOsm: Boolean(h.osm_id),
+                            osmId: h.osm_id || null,
                             coords: [Number(h.latitude), Number(h.longitude)],
                             icon: '🏥',
                             title: h.name,
-                            subtitle: h.location || 'Bengaluru',
-                            meta: `Beds: ${h.current_occupancy} / ${h.capacity} (${h.occupancy_ratio}% full) · Tel: ${h.phone || 'N/A'}`
+                            subtitle: h.location || 'Karnataka',
+                            meta: `${capTxt} · Tel: ${h.phone || 'Not listed'}`
                         });
                     }
                 });
 
                 (md.shelters || []).forEach(s => {
+                    const capTxt = fmtCapacityText(s.current_occupancy, s.capacity, s.osm_id, 'Occupancy');
                     const marker = addPin(s.latitude, s.longitude, shelterIcon,
-                        `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(s.name)}</h4><p>${escHtml(s.address)}</p><p>Occupancy: ${s.current_occupancy}/${s.capacity} (${s.occupancy_ratio}% full)</p><p>Contact: ${escHtml(s.phone || 'N/A')}</p></div>`);
+                        `<div style="min-width:200px;"><h4 style="color:#2b6cb0;">${escHtml(s.name)}</h4><p>${escHtml(s.address)}</p><p>${escHtml(capTxt)}</p><p>Contact: ${escHtml(s.phone || 'Not listed')}</p>${s.osm_id ? `<p><small>Source: OpenStreetMap (${escHtml(s.osm_id)}, ODbL)</small></p>` : ''}</div>`);
                     if (marker) {
                         mappedDirectoryEntries.push({
                             marker,
+                            type: 'shelter',
+                            isOsm: Boolean(s.osm_id),
+                            osmId: s.osm_id || null,
                             coords: [Number(s.latitude), Number(s.longitude)],
                             icon: '🏠',
                             title: s.name,
-                            subtitle: s.address || 'Bengaluru',
-                            meta: `Occupancy: ${s.current_occupancy} / ${s.capacity} (${s.occupancy_ratio}% full) · Tel: ${s.phone || 'N/A'}`
+                            subtitle: s.address || 'Karnataka',
+                            meta: `${capTxt} · Tel: ${s.phone || 'Not listed'}`
                         });
                     }
                 });
@@ -1120,10 +1161,13 @@
                         ].filter(Boolean).join(' · ');
                         mappedDirectoryEntries.push({
                             marker,
+                            type: 'center',
+                            isOsm: false,
+                            osmId: null,
                             coords: [Number(c.latitude), Number(c.longitude)],
                             icon: '⛺',
                             title: c.center_name,
-                            subtitle: c.location || 'Bengaluru',
+                            subtitle: c.location || 'Karnataka',
                             meta: links || 'Coordinated Relief Hub'
                         });
                     }
@@ -1135,42 +1179,74 @@
                     if (marker) {
                         mappedDirectoryEntries.push({
                             marker,
+                            type: e.facility_type === 'shelter' ? 'shelter' : 'hospital',
+                            isOsm: true,
+                            osmId: e.osm_id || null,
                             coords: [Number(e.latitude), Number(e.longitude)],
                             icon: e.facility_type === 'shelter' ? '🏠' : '🏥',
                             title: e.facility_name,
                             subtitle: e.address || e.locality || 'OpenStreetMap Verified Location',
-                            meta: `Verified OSM (${e.source_license || 'ODbL'})`
+                            meta: `Capacity: Unverified (OpenStreetMap ${e.source_license || 'ODbL'})`
                         });
                     }
                 });
 
-                const listEl = document.getElementById('publicFacilitiesList');
-                if (listEl) {
-                    if (mappedDirectoryEntries.length === 0) {
-                        listEl.innerHTML = '<li class="relief-center"><div class="relief-center-info"><h4>No mapped relief facilities with verified coordinates yet.</h4></div></li>';
-                    } else {
-                        listEl.innerHTML = '';
-                        mappedDirectoryEntries.slice(0, 8).forEach(entry => {
-                            const li = document.createElement('li');
-                            li.className = 'relief-center';
-                            li.style.cursor = 'pointer';
-                            li.title = 'Click to focus on map';
-                            li.innerHTML = `
-                                <div class="relief-center-icon">${entry.icon}</div>
-                                <div class="relief-center-info">
-                                    <h4>${escHtml(entry.title)}</h4>
-                                    <p>${escHtml(entry.subtitle)}</p>
-                                    <p>${escHtml(entry.meta)}</p>
-                                </div>
-                            `;
-                            li.addEventListener('click', () => {
-                                map.setView(entry.coords, 15);
-                                entry.marker.openPopup();
-                            });
-                            listEl.appendChild(li);
-                        });
+                // Sort OpenStreetMap-sourced Karnataka facilities first, then alphabetically by district/name
+                mappedDirectoryEntries.sort((a, b) => Number(b.isOsm) - Number(a.isOsm) || a.title.localeCompare(b.title));
+
+                window.__reliefxPublicDirectory = mappedDirectoryEntries;
+                const renderFilteredDirectory = () => {
+                    const listEl = document.getElementById('publicFacilitiesList');
+                    const countEl = document.getElementById('publicFacCount');
+                    if (!listEl) return;
+                    const q = (document.getElementById('publicFacSearch')?.value || '').trim().toLowerCase();
+                    const typeF = document.getElementById('publicFacTypeFilter')?.value || '';
+                    const srcF = document.getElementById('publicFacSourceFilter')?.value || '';
+
+                    const filtered = mappedDirectoryEntries.filter(entry => {
+                        if (typeF && entry.type !== typeF) return false;
+                        if (srcF === 'osm' && !entry.isOsm) return false;
+                        if (q && !`${entry.title} ${entry.subtitle} ${entry.meta}`.toLowerCase().includes(q)) return false;
+                        return true;
+                    });
+
+                    const osmTotal = filtered.filter(e => e.isOsm).length;
+                    if (countEl) countEl.textContent = `${filtered.length} shown (${osmTotal} OpenStreetMap)`;
+
+                    if (filtered.length === 0) {
+                        listEl.innerHTML = '<li class="relief-center"><div class="relief-center-info"><h4>No matching relief facilities found.</h4></div></li>';
+                        return;
                     }
-                }
+                    listEl.innerHTML = '';
+                    filtered.forEach(entry => {
+                        const li = document.createElement('li');
+                        li.className = 'relief-center';
+                        li.style.cursor = 'pointer';
+                        li.title = 'Click to focus on map';
+                        li.innerHTML = `
+                            <div class="relief-center-icon">${entry.icon}</div>
+                            <div class="relief-center-info">
+                                <h4>${escHtml(entry.title)} ${buildOsmBadge(entry.osmId)}</h4>
+                                <p>${escHtml(entry.subtitle)}</p>
+                                <p>${escHtml(entry.meta)}</p>
+                            </div>
+                        `;
+                        li.addEventListener('click', () => {
+                            map.setView(entry.coords, 14);
+                            entry.marker.openPopup();
+                        });
+                        listEl.appendChild(li);
+                    });
+                };
+
+                renderFilteredDirectory();
+                ['publicFacSearch', 'publicFacTypeFilter', 'publicFacSourceFilter'].forEach(id => {
+                    const ctrl = document.getElementById(id);
+                    if (ctrl && !ctrl.dataset.bound) {
+                        ctrl.dataset.bound = '1';
+                        ctrl.addEventListener(id === 'publicFacSearch' ? 'input' : 'change', renderFilteredDirectory);
+                    }
+                });
 
                 map.invalidateSize();
                 if (bounds.length === 1) {
@@ -1296,6 +1372,18 @@
             });
         }
 
+        // Auto-prefill logged-in user's name & email on the homepage intake box so status tracks seamlessly
+        fetch('/check-auth', { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : { loggedIn: false })
+            .then(auth => {
+                if (auth.loggedIn && auth.user) {
+                    const nEl = document.getElementById('public-reporter-name');
+                    const cEl = document.getElementById('public-reporter-contact');
+                    if (nEl && !nEl.value && auth.user.name) nEl.value = auth.user.name;
+                    if (cEl && !cEl.value && auth.user.email) cEl.value = auth.user.email;
+                }
+            }).catch(() => {});
+
         if (intakeForm) {
             intakeForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
@@ -1349,6 +1437,8 @@
                     if (!res.ok) throw new Error(data.error || 'Submission failed');
 
                     if (resultEl) {
+                        const contactEmail = (payload.reporterContact && payload.reporterContact.includes('@')) ? payload.reporterContact : '';
+                        const statusHref = contactEmail ? `/checkstatus?email=${encodeURIComponent(contactEmail)}` : '/checkstatus';
                         resultEl.style.borderColor = '#16a34a';
                         resultEl.innerHTML = `
                             <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
@@ -1357,9 +1447,13 @@
                             </div>
                             ${data.emergencySummary ? `<p style="margin:4px 0 6px; color:#0f172a;">${escHtml(data.emergencySummary)}</p>` : ''}
                             ${data.audio ? `<div style="font-size:0.82rem; color:#475569; margin-bottom:4px;">Audio attached: <strong>${escHtml(data.audio.originalFilename)}</strong> (${escHtml(data.audio.transcriptionStatus)})</div>` : ''}
-                            <div style="font-size:0.82rem; color:#475569;">Your request (${data.proposedActionsCount || 0} proposed response action(s)) has been queued for ReliefX Coordinator review and dispatch approval.</div>
+                            <div style="font-size:0.82rem; color:#475569; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                <span>Your request (${data.proposedActionsCount || 0} proposed response action(s)) has been queued for ReliefX Coordinator review and dispatch approval.</span>
+                                <a href="${statusHref}" style="font-weight:600; color:#0284c7; text-decoration:none;">Track in Check Status &rarr;</a>
+                            </div>
                         `;
                     }
+                    if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('requests');
                     intakeForm.reset();
                     recordedAudioPayload = null;
                     document.getElementById('public-lat').value = '';
