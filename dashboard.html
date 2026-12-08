@@ -1558,6 +1558,7 @@
                             <button class="btn btn-secondary" id="btn-manual-fac-import"><i class="fas fa-file-import"></i> Manual OSM Import</button>
                         </div>
                     </div>
+                    <div id="osm-discovery-status" style="display:none; padding:10px 14px; border-radius:6px; margin-bottom:12px; font-size:0.88rem;"></div>
                     <div class="table-actions" style="margin-bottom:10px; flex-wrap:wrap;">
                         <input type="text" id="search-extfac" class="search-box" placeholder="Search facility name or address...">
                         <select id="filter-extfac-type" class="search-box" style="width:auto; cursor:pointer;">
@@ -1755,8 +1756,19 @@
             // Setup add buttons
             setupAddButtons();
 
-            // Setup refresh buttons & activities search
-            document.getElementById('refresh-activities').addEventListener('click', loadRecentActivities);
+            // Setup refresh buttons & activities search (refreshes BOTH KPI stats and Recent Activities)
+            document.getElementById('refresh-activities').addEventListener('click', () => {
+                loadDashboardStats();
+                loadRecentActivities();
+            });
+
+            // Auto-refresh Overview KPIs & active tab when returning to the dashboard browser tab
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    loadDashboardStats();
+                    loadRecentActivities();
+                }
+            });
             const searchActivities = document.getElementById('search-activities');
             if (searchActivities) {
                 searchActivities.addEventListener('input', debounce(loadRecentActivities, 300));
@@ -2010,7 +2022,7 @@
 
         // Load dashboard statistics
         function loadDashboardStats() {
-            fetch('/dashboard/stats')
+            fetch('/dashboard/stats', { cache: 'no-store' })
                 .then(response => {
                     if (!response.ok) {
                         throw new Error('Network response was not ok');

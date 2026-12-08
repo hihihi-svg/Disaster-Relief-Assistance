@@ -14,13 +14,27 @@
 
 const { sanitizeText, parseCoordinate, parseCsvText } = require('./disasterIngestionService');
 
-const OVERPASS_ENDPOINTS = [
-    process.env.OVERPASS_API_URL || 'https://overpass-api.de/api/interpreter',
+const DEFAULT_OVERPASS_ENDPOINTS = [
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+    'https://overpass-api.de/api/interpreter',
     'https://overpass.kumi.systems/api/interpreter'
-].filter(Boolean);
+];
 
-const facilityCache = new Map(); // cacheKey -> { ts, records }
+function getConfiguredOverpassEndpoints() {
+    const customList = [];
+    if (process.env.OVERPASS_API_URLS) {
+        process.env.OVERPASS_API_URLS.split(',').map(s => s.trim()).filter(Boolean).forEach(u => customList.push(u));
+    }
+    if (process.env.OVERPASS_API_URL && process.env.OVERPASS_API_URL.trim()) {
+        customList.push(process.env.OVERPASS_API_URL.trim());
+    }
+    const merged = [...customList, ...DEFAULT_OVERPASS_ENDPOINTS];
+    return Array.from(new Set(merged));
+}
+
+const facilityCache = new Map(); // cacheKey -> { ts, records, endpoint }
 const CACHE_TTL_MS = 10 * 60 * 1000;
+const OVERPASS_TIMEOUT_MS = 22000;
 
 /**
  * Computes straight-line (great-circle) Haversine distance in kilometers.
@@ -48,7 +62,7 @@ function mapOsmFacilityType(tags = {}, fallbackType = null) {
     const healthcare = String(tags.healthcare || '').toLowerCase();
     if (amenity === 'hospital' || healthcare === 'hospital') return 'hospital';
     if (amenity === 'clinic' || healthcare === 'clinic' || healthcare === 'centre') return 'clinic';
-    if (amenity === 'shelter' || emergency === 'shelter' || tags.social_facility === 'shelter') return 'shelter';
+    if (amenity === 'shelter' || amenity === 'community_centre' || emergency === 'shelter' || tags.social_facility === 'shelter') return 'shelter';
     return 'emergency_facility';
 }
 
@@ -105,21 +119,54 @@ function normalizeFacilityRecord(raw, defaults = {}) {
     };
 }
 
-function buildOverpassQuery(lat, lon, radiusMeters) {
+function buildBoundingBox(lat, lon, radiusMeters) {
+    const radiusKm = radiusMeters / 1000;
+    const dLat = radiusKm / 111.32;
+    const cosLat = Math.max(Math.cos((lat * Math.PI) / 180), 0.1);
+    const dLon = radiusKm / (111.32 * cosLat);
+    const south = Math.max(-89.9, lat - dLat).toFixed(5);
+    const north = Math.min(89.9, lat + dLat).toFixed(5);
+    const west = Math.max(-179.9, lon - dLon).toFixed(5);
+    const east = Math.min(179.9, lon + dLon).toFixed(5);
+    return `${south},${west},${north},${east}`;
+}
+
+function buildOverpassQuery(lat, lon, radiusMeters, lightweight = false) {
     const safeRadius = Math.min(Math.max(parseInt(radiusMeters, 10) || 5000, 500), 25000);
-    return `
-[out:json][timeout:18];
-(
-  node["amenity"="hospital"](around:${safeRadius},${lat},${lon});
-  way["amenity"="hospital"](around:${safeRadius},${lat},${lon});
-  node["amenity"="clinic"](around:${safeRadius},${lat},${lon});
-  node["emergency"="shelter"](around:${safeRadius},${lat},${lon});
-  way["emergency"="shelter"](around:${safeRadius},${lat},${lon});
-  node["amenity"="shelter"](around:${safeRadius},${lat},${lon});
-  node["amenity"="fire_station"](around:${safeRadius},${lat},${lon});
-);
-out center 40;
-`.trim();
+    const bbox = buildBoundingBox(lat, lon, safeRadius);
+    if (lightweight) {
+        return `[out:json][timeout:15];nwr["amenity"="hospital"](${bbox});out center 25;`;
+    }
+    // Single-index lookup (nodes, ways & relations) for hospitals, clinics, shelters & community halls
+    return `[out:json][timeout:15];nwr["amenity"~"^(hospital|clinic|shelter|community_centre)$"](${bbox});out center 40;`;
+}
+
+function extractGeoJsonPoint(geometry) {
+    if (!geometry || !geometry.type || !geometry.coordinates) return { lat: null, lon: null };
+    if (geometry.type === 'Point' && Array.isArray(geometry.coordinates) && geometry.coordinates.length >= 2) {
+        return { lon: geometry.coordinates[0], lat: geometry.coordinates[1] };
+    }
+    // Compute exterior ring centroid for Polygon / MultiPolygon OSM building footprints
+    let ring = null;
+    if (geometry.type === 'Polygon' && Array.isArray(geometry.coordinates[0])) {
+        ring = geometry.coordinates[0];
+    } else if (geometry.type === 'MultiPolygon' && Array.isArray(geometry.coordinates[0]?.[0])) {
+        ring = geometry.coordinates[0][0];
+    }
+    if (ring && ring.length > 0) {
+        let sumLon = 0, sumLat = 0, count = 0;
+        for (const pt of ring) {
+            if (Array.isArray(pt) && pt.length >= 2 && Number.isFinite(Number(pt[0])) && Number.isFinite(Number(pt[1]))) {
+                sumLon += Number(pt[0]);
+                sumLat += Number(pt[1]);
+                count++;
+            }
+        }
+        if (count > 0) {
+            return { lon: Number((sumLon / count).toFixed(6)), lat: Number((sumLat / count).toFixed(6)) };
+        }
+    }
+    return { lat: null, lon: null };
 }
 
 async function fetchOsmFacilitiesOverpass({ latitude, longitude, radiusKm = 5, bypassCache = false }, fetchImpl = global.fetch) {
@@ -129,48 +176,90 @@ async function fetchOsmFacilitiesOverpass({ latitude, longitude, radiusKm = 5, b
         throw new Error('Valid latitude and longitude are required for Overpass facility discovery');
     }
     const radiusMeters = Math.min(Math.max(Math.round(Number(radiusKm) * 1000) || 5000, 500), 25000);
+    const maxRadiusKm = radiusMeters / 1000;
     const cacheKey = `${lat.toFixed(3)}|${lon.toFixed(3)}|${radiusMeters}`;
 
     if (!bypassCache && facilityCache.has(cacheKey)) {
         const cached = facilityCache.get(cacheKey);
         if (Date.now() - cached.ts < CACHE_TTL_MS) {
-            return { records: cached.records, fromCache: true };
+            return { records: cached.records, fromCache: true, endpoint: cached.endpoint };
         }
     }
 
-    const query = buildOverpassQuery(lat, lon, radiusMeters);
+    const primaryQuery = buildOverpassQuery(lat, lon, radiusMeters, false);
+    const fallbackQuery = buildOverpassQuery(lat, lon, radiusMeters, true);
+    const endpoints = getConfiguredOverpassEndpoints();
     const attemptErrors = [];
 
-    for (const endpoint of OVERPASS_ENDPOINTS) {
-        try {
-            const response = await fetchImpl(endpoint, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                    'User-Agent': 'ReliefX-Disaster-Management-Academic-Prototype/1.0'
-                },
-                body: 'data=' + encodeURIComponent(query),
-                signal: AbortSignal.timeout(18000)
-            });
+    const executeQueryOnEndpoint = async (endpoint, queryStr) => {
+        const response = await fetchImpl(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json',
+                'User-Agent': 'ReliefX-Disaster-Management-Academic-Prototype/1.0'
+            },
+            body: 'data=' + encodeURIComponent(queryStr),
+            signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS)
+        });
 
-            if (!response.ok) {
-                attemptErrors.push(`${endpoint}: HTTP ${response.status}`);
+        if (!response.ok) {
+            return { ok: false, status: response.status, reason: `HTTP ${response.status}` };
+        }
+
+        const rawText = await response.text();
+        const trimmed = rawText.trim();
+        if (!trimmed.startsWith('{')) {
+            const errMatch = trimmed.match(/<strong[^>]*>Error<\/strong>:\s*([^<]+)/i);
+            const reason = errMatch ? errMatch[1].trim() : 'returned non-JSON response (server error page)';
+            return { ok: false, status: response.status, reason };
+        }
+
+        const payload = JSON.parse(trimmed);
+        if (payload.remark && (!Array.isArray(payload.elements) || payload.elements.length === 0)) {
+            return { ok: false, status: response.status, reason: `Overpass remark (${payload.remark})` };
+        }
+
+        return { ok: true, elements: Array.isArray(payload.elements) ? payload.elements : [] };
+    };
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    for (const endpoint of endpoints) {
+        try {
+            let outcome = await executeQueryOnEndpoint(endpoint, primaryQuery);
+            // Polite backoff retry on transient capacity/timeout responses (502/504/429)
+            if (!outcome.ok && (outcome.status === 504 || outcome.status === 502 || outcome.status === 429)) {
+                await sleep(1500);
+                outcome = await executeQueryOnEndpoint(endpoint, fallbackQuery);
+            }
+            if (!outcome.ok) {
+                attemptErrors.push(`${endpoint}: ${outcome.reason}`);
                 continue;
             }
-            const payload = await response.json();
-            const elements = Array.isArray(payload.elements) ? payload.elements : [];
-            const namedElements = elements.filter(el => el.tags && el.tags.name);
 
-            facilityCache.set(cacheKey, { ts: Date.now(), records: namedElements });
-            return { records: namedElements, fromCache: false, endpoint };
+            const namedWithinRadius = outcome.elements.filter(el => {
+                if (!el.tags || !el.tags.name) return false;
+                const elLat = parseCoordinate(el.lat ?? el.center?.lat, -90, 90);
+                const elLon = parseCoordinate(el.lon ?? el.center?.lon, -180, 180);
+                if (elLat === null || elLon === null) return false;
+                const d = haversineDistanceKm(lat, lon, elLat, elLon);
+                return d !== null && d <= maxRadiusKm;
+            });
+
+            facilityCache.set(cacheKey, { ts: Date.now(), records: namedWithinRadius, endpoint });
+            return { records: namedWithinRadius, fromCache: false, endpoint };
         } catch (err) {
-            attemptErrors.push(`${endpoint}: ${err.message}`);
+            const detail = err.cause && (err.cause.code || err.cause.message)
+                ? `${err.message} (${err.cause.code || err.cause.message})`
+                : err.message;
+            attemptErrors.push(`${endpoint}: ${detail}`);
         }
     }
 
     throw new Error(
-        `OpenStreetMap Overpass API is currently unavailable (${attemptErrors.join(' | ')}). ` +
-        'You can retry later or use Manual OSM JSON/CSV Facility Import.'
+        `OpenStreetMap Overpass API is currently unavailable across ${endpoints.length} endpoints (${attemptErrors.join(' | ')}). ` +
+        'You can retry shortly or use Manual OSM JSON/GeoJSON/CSV Facility Import.'
     );
 }
 
@@ -277,6 +366,7 @@ async function discoverOsmFacilities(db, { latitude, longitude, radiusKm, locali
             triggeredBy
         });
         result.from_cache = Boolean(fetched.fromCache);
+        result.overpass_endpoint = fetched.endpoint || null;
         return result;
     } catch (err) {
         return persistFacilitiesImport(db, {
@@ -308,18 +398,21 @@ async function importManualFacilities(db, { format, content, source_name, source
             } else if (Array.isArray(parsed?.elements)) {
                 rawRecords = parsed.elements;
             } else if (Array.isArray(parsed?.features)) {
-                // Support standard GeoJSON FeatureCollection
-                rawRecords = parsed.features.map(f => ({
-                    osm_id: f.id || f.properties?.osm_id || f.properties?.id,
-                    osm_type: f.properties?.osm_type || 'external',
-                    facility_name: f.properties?.name || f.properties?.facility_name,
-                    facility_type: f.properties?.facility_type || f.properties?.amenity || f.properties?.emergency,
-                    longitude: f.geometry?.coordinates?.[0],
-                    latitude: f.geometry?.coordinates?.[1],
-                    address: f.properties?.address || f.properties?.['addr:full'],
-                    locality: f.properties?.locality || f.properties?.['addr:city'],
-                    tags: f.properties || {}
-                }));
+                // Support standard GeoJSON FeatureCollection (Point, Polygon & MultiPolygon footprints)
+                rawRecords = parsed.features.map(f => {
+                    const pt = extractGeoJsonPoint(f.geometry);
+                    return {
+                        osm_id: f.id || f.properties?.osm_id || f.properties?.id,
+                        osm_type: f.properties?.osm_type || 'external',
+                        facility_name: f.properties?.name || f.properties?.facility_name,
+                        facility_type: f.properties?.facility_type || f.properties?.amenity || f.properties?.emergency,
+                        longitude: pt.lon,
+                        latitude: pt.lat,
+                        address: f.properties?.address || f.properties?.['addr:full'],
+                        locality: f.properties?.locality || f.properties?.['addr:city'],
+                        tags: f.properties || {}
+                    };
+                });
             } else {
                 rawRecords = [parsed];
             }
@@ -507,6 +600,9 @@ function clearFacilityCache() {
 
 module.exports = {
     haversineDistanceKm,
+    buildOverpassQuery,
+    extractGeoJsonPoint,
+    getConfiguredOverpassEndpoints,
     normalizeFacilityRecord,
     fetchOsmFacilitiesOverpass,
     discoverOsmFacilities,

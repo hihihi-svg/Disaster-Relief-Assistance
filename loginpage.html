@@ -370,6 +370,7 @@
         </div>
     </div>
     
+    <script src="/js/main.js"></script>
     <script>
 // Modal functionality
 const forgotPasswordLink = document.getElementById('forgotPasswordLink');
@@ -543,6 +544,7 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
         });
 
         if (response.ok) {
+            if (window.ReliefXBroadcast) window.ReliefXBroadcast.emit('users');
             alert(`Account created successfully! Please log in.`);
             signupModal.style.display = 'none';
             document.getElementById('signupForm').reset();
@@ -559,8 +561,9 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
 // Update authentication link based on login state
 const authLink = document.getElementById('authLink');
 async function updateAuthLink() {
+    if (!authLink) return;
     try {
-        const res = await fetch('/check-auth');
+        const res = await fetch('/check-auth', { cache: 'no-store' });
         const data = await res.json();
         if (data.loggedIn) {
             authLink.innerHTML = '<a href="#" id="logoutLink">Logout</a>';

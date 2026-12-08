@@ -129,6 +129,9 @@ const isVictim = (req, res, next) => {
     res.status(403).json({ error: 'Forbidden: Victim privileges required' });
 };
 
+// Avoid noisy browser 404 console errors for /favicon.ico
+app.get('/favicon.ico', (req, res) => res.status(204).end());
+
 // Routes for HTML files
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/signup', (req, res) => res.sendFile(path.join(__dirname, 'signup.html')));
@@ -963,6 +966,7 @@ app.get('/api/public/overview', async (req, res) => {
             generated_at: new Date().toISOString(),
             disclaimer: 'ReliefX is an academic disaster-management prototype, not an officially deployed government emergency response system. Only Admin-verified operational alerts and public facilities are shown; historical archives and victim PII are excluded.',
             attribution: '© OpenStreetMap contributors (ODbL)',
+            tile_url: process.env.OSM_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
             stats: {
                 completedRequests: completedReqRows[0].count || 0,
                 activeVolunteers: activeVolRows[0].count || 0,
@@ -1631,8 +1635,8 @@ app.get('/dashboard/stats', async (req, res) => {
         // Get total resources count
         const [resourcesCount] = await db.query('SELECT COUNT(*) as count FROM resources');
         
-        // Get active volunteers count
-        const [volunteersCount] = await db.query('SELECT COUNT(*) as count FROM volunteers WHERE status = "Active"');
+        // Get active responders count (Active + Currently on mission)
+        const [volunteersCount] = await db.query('SELECT COUNT(*) as count FROM volunteers WHERE status IN ("Active", "Currently on mission")');
         
         // Get total donation amount (only when type is MONEY)
         const [donationsAmount] = await db.query('SELECT SUM(donation_amount) as total FROM donations WHERE donation_type = "MONEY"');
@@ -1677,7 +1681,11 @@ app.get('/dashboard/stats', async (req, res) => {
         } catch (e) {}
         try {
             const [assigned] = await db.query('SELECT COUNT(*) as count FROM volunteer_request_assignment');
-            totalAssignedVolunteers = assigned[0].count;
+            totalAssignedVolunteers = Number(assigned[0].count || 0);
+        } catch (e) {}
+        try {
+            const [opAssigned] = await db.query('SELECT COUNT(*) as count FROM operation_volunteers');
+            totalAssignedVolunteers += Number(opAssigned[0].count || 0);
         } catch (e) {}
         try {
             const [hosp] = await db.query('SELECT COUNT(*) as count FROM hospitals');

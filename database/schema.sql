@@ -1,4 +1,4 @@
--- =============================================================================
++-- =============================================================================
 -- RELIEFX CANONICAL DATABASE SCHEMA
 -- Database: reliefx_db
 -- Engine: InnoDB | Character Set: utf8mb4 | Collation: utf8mb4_unicode_ci

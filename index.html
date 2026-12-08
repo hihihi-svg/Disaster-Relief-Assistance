@@ -159,9 +159,7 @@
        
         /* Hero Section */
         .hero {
-            background: linear-gradient(rgba(43, 108, 176, 0.9), rgba(43, 108, 176, 0.7)), url('/api/placeholder/1200/600');
-            background-size: cover;
-            background-position: center;
+            background: linear-gradient(135deg, rgba(26, 54, 93, 0.95), rgba(43, 108, 176, 0.88));
             color: white;
             padding: 5rem 1rem;
             text-align: center;
@@ -900,11 +898,28 @@
         updateAuthLink();
         // -------- Live MySQL-Synchronized Public Overview & Map --------
     document.addEventListener('DOMContentLoaded', function() {
-        var map = L.map('map').setView([20.5937, 78.9629], 5);
+        var map = L.map('map');
+        var tileLayer = null;
+        var currentTileUrl = null;
+        var tileErrorCount = 0;
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL)'
-        }).addTo(map);
+        function ensureTileLayer(tileUrl) {
+            var nextUrl = tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+            if (tileLayer && currentTileUrl === nextUrl) return;
+            if (tileLayer) map.removeLayer(tileLayer);
+            currentTileUrl = nextUrl;
+            tileLayer = L.tileLayer(nextUrl, {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors (ODbL)'
+            });
+            tileLayer.on('tileerror', function () {
+                tileErrorCount++;
+                if (tileErrorCount === 1) {
+                    console.warn('Some OpenStreetMap tiles failed to load; retrying automatically.');
+                }
+            });
+            tileLayer.addTo(map);
+        }
 
         var publicLayerGroup = L.layerGroup().addTo(map);
 
@@ -1025,78 +1040,133 @@
                     }
                 }
 
-                // 3. Render live facilities list (hospitals, shelters, relief centers)
-                const listEl = document.getElementById('publicFacilitiesList');
+                // 3 & 4. Sync Live Public Map markers AND Live Relief Facilities Directory strictly to mapped (geocoded) facilities
+                // (ZERO victim PII; strictly exclude null/empty coords to avoid Null Island 0,0)
                 const md = data.map_data || {};
-                const directoryItems = [];
-                (md.hospitals || []).slice(0, 4).forEach(h => {
-                    directoryItems.push(`
-                        <li class="relief-center">
-                            <div class="relief-center-icon">🏥</div>
-                            <div class="relief-center-info">
-                                <h4>${escHtml(h.name)}</h4>
-                                <p>${escHtml(h.location || 'Location pending')}</p>
-                                <p>Beds: ${h.current_occupancy} / ${h.capacity} (${h.occupancy_ratio}% full) · Tel: ${escHtml(h.phone || 'N/A')}</p>
-                            </div>
-                        </li>
-                    `);
-                });
-                (md.shelters || []).slice(0, 4).forEach(s => {
-                    directoryItems.push(`
-                        <li class="relief-center">
-                            <div class="relief-center-icon">🏠</div>
-                            <div class="relief-center-info">
-                                <h4>${escHtml(s.name)}</h4>
-                                <p>${escHtml(s.address || 'Address pending')}</p>
-                                <p>Occupancy: ${s.current_occupancy} / ${s.capacity} (${s.occupancy_ratio}% full) · Tel: ${escHtml(s.phone || 'N/A')}</p>
-                            </div>
-                        </li>
-                    `);
-                });
-                (md.relief_centers || []).slice(0, 3).forEach(c => {
-                    directoryItems.push(`
-                        <li class="relief-center">
-                            <div class="relief-center-icon">⛺</div>
-                            <div class="relief-center-info">
-                                <h4>${escHtml(c.center_name)}</h4>
-                                <p>${escHtml(c.location || 'Location pending')}</p>
-                                <p>${c.shelter_name ? 'Shelter: ' + escHtml(c.shelter_name) : ''}${c.hospital_name ? ' · Hospital: ' + escHtml(c.hospital_name) : ''}</p>
-                            </div>
-                        </li>
-                    `);
-                });
-                if (listEl) {
-                    listEl.innerHTML = directoryItems.length > 0
-                        ? directoryItems.join('')
-                        : '<li class="relief-center"><div class="relief-center-info"><h4>No public relief facilities registered yet.</h4></div></li>';
-                }
-
-                // 4. Refresh live public map markers (ZERO victim PII)
+                ensureTileLayer(data.tile_url);
                 publicLayerGroup.clearLayers();
                 const bounds = [];
-                const addPin = (lat, lon, icon, popup) => {
+                const mappedDirectoryEntries = [];
+                const parseValidCoords = (lat, lon) => {
+                    if (lat === null || lat === undefined || lat === '' || lon === null || lon === undefined || lon === '') return null;
                     const la = Number(lat), lo = Number(lon);
-                    if (!Number.isFinite(la) || !Number.isFinite(lo)) return;
-                    bounds.push([la, lo]);
-                    L.marker([la, lo], { icon }).bindPopup(popup).addTo(publicLayerGroup);
+                    if (!Number.isFinite(la) || !Number.isFinite(lo) || la < -90 || la > 90 || lo < -180 || lo > 180) return null;
+                    return [la, lo];
+                };
+                const addPin = (lat, lon, icon, popup) => {
+                    const coords = parseValidCoords(lat, lon);
+                    if (!coords) return null;
+                    bounds.push(coords);
+                    return L.marker(coords, { icon }).bindPopup(popup).addTo(publicLayerGroup);
                 };
 
                 (md.active_operations || []).forEach(o => addPin(o.latitude, o.longitude, opIcon,
                     `<div style="min-width:190px;"><h4 style="color:#d97706;">${escHtml(o.operation_name)}</h4><p><strong>${escHtml(o.disaster_type)}</strong> · Severity: ${escHtml(o.severity)}</p><p>Districts: ${escHtml(o.affected_districts)}</p></div>`));
-                (md.hospitals || []).forEach(h => addPin(h.latitude, h.longitude, hospitalIcon,
-                    `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(h.name)}</h4><p>${escHtml(h.location)}</p><p>Occupancy: ${h.current_occupancy}/${h.capacity} (${h.occupancy_ratio}% full)</p><p>Contact: ${escHtml(h.phone || 'N/A')}</p></div>`));
-                (md.shelters || []).forEach(s => addPin(s.latitude, s.longitude, shelterIcon,
-                    `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(s.name)}</h4><p>${escHtml(s.address)}</p><p>Occupancy: ${s.current_occupancy}/${s.capacity} (${s.occupancy_ratio}% full)</p><p>Contact: ${escHtml(s.phone || 'N/A')}</p></div>`));
-                (md.relief_centers || []).forEach(c => addPin(c.latitude, c.longitude, centerIcon,
-                    `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(c.center_name)}</h4><p>${escHtml(c.location)}</p></div>`));
-                (md.verified_external_facilities || []).forEach(e => addPin(e.latitude, e.longitude, osmIcon,
-                    `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(e.facility_name)}</h4><p>${escHtml(e.address || e.locality || '')}</p><p><small>Verified OSM (${escHtml(e.source_license || 'ODbL')})</small></p></div>`));
 
-                if (bounds.length > 0) {
-                    map.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
+                (md.hospitals || []).forEach(h => {
+                    const marker = addPin(h.latitude, h.longitude, hospitalIcon,
+                        `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(h.name)}</h4><p>${escHtml(h.location)}</p><p>Occupancy: ${h.current_occupancy}/${h.capacity} (${h.occupancy_ratio}% full)</p><p>Contact: ${escHtml(h.phone || 'N/A')}</p></div>`);
+                    if (marker) {
+                        mappedDirectoryEntries.push({
+                            marker,
+                            coords: [Number(h.latitude), Number(h.longitude)],
+                            icon: '🏥',
+                            title: h.name,
+                            subtitle: h.location || 'Bengaluru',
+                            meta: `Beds: ${h.current_occupancy} / ${h.capacity} (${h.occupancy_ratio}% full) · Tel: ${h.phone || 'N/A'}`
+                        });
+                    }
+                });
+
+                (md.shelters || []).forEach(s => {
+                    const marker = addPin(s.latitude, s.longitude, shelterIcon,
+                        `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(s.name)}</h4><p>${escHtml(s.address)}</p><p>Occupancy: ${s.current_occupancy}/${s.capacity} (${s.occupancy_ratio}% full)</p><p>Contact: ${escHtml(s.phone || 'N/A')}</p></div>`);
+                    if (marker) {
+                        mappedDirectoryEntries.push({
+                            marker,
+                            coords: [Number(s.latitude), Number(s.longitude)],
+                            icon: '🏠',
+                            title: s.name,
+                            subtitle: s.address || 'Bengaluru',
+                            meta: `Occupancy: ${s.current_occupancy} / ${s.capacity} (${s.occupancy_ratio}% full) · Tel: ${s.phone || 'N/A'}`
+                        });
+                    }
+                });
+
+                (md.relief_centers || []).forEach(c => {
+                    const marker = addPin(c.latitude, c.longitude, centerIcon,
+                        `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(c.center_name)}</h4><p>${escHtml(c.location)}</p></div>`);
+                    if (marker) {
+                        const links = [
+                            c.shelter_name ? `Shelter: ${c.shelter_name}` : '',
+                            c.hospital_name ? `Hospital: ${c.hospital_name}` : ''
+                        ].filter(Boolean).join(' · ');
+                        mappedDirectoryEntries.push({
+                            marker,
+                            coords: [Number(c.latitude), Number(c.longitude)],
+                            icon: '⛺',
+                            title: c.center_name,
+                            subtitle: c.location || 'Bengaluru',
+                            meta: links || 'Coordinated Relief Hub'
+                        });
+                    }
+                });
+
+                (md.verified_external_facilities || []).forEach(e => {
+                    const marker = addPin(e.latitude, e.longitude, osmIcon,
+                        `<div style="min-width:190px;"><h4 style="color:#2b6cb0;">${escHtml(e.facility_name)}</h4><p>${escHtml(e.address || e.locality || '')}</p><p><small>Verified OSM (${escHtml(e.source_license || 'ODbL')})</small></p></div>`);
+                    if (marker) {
+                        mappedDirectoryEntries.push({
+                            marker,
+                            coords: [Number(e.latitude), Number(e.longitude)],
+                            icon: e.facility_type === 'shelter' ? '🏠' : '🏥',
+                            title: e.facility_name,
+                            subtitle: e.address || e.locality || 'OpenStreetMap Verified Location',
+                            meta: `Verified OSM (${e.source_license || 'ODbL'})`
+                        });
+                    }
+                });
+
+                const listEl = document.getElementById('publicFacilitiesList');
+                if (listEl) {
+                    if (mappedDirectoryEntries.length === 0) {
+                        listEl.innerHTML = '<li class="relief-center"><div class="relief-center-info"><h4>No mapped relief facilities with verified coordinates yet.</h4></div></li>';
+                    } else {
+                        listEl.innerHTML = '';
+                        mappedDirectoryEntries.slice(0, 8).forEach(entry => {
+                            const li = document.createElement('li');
+                            li.className = 'relief-center';
+                            li.style.cursor = 'pointer';
+                            li.title = 'Click to focus on map';
+                            li.innerHTML = `
+                                <div class="relief-center-icon">${entry.icon}</div>
+                                <div class="relief-center-info">
+                                    <h4>${escHtml(entry.title)}</h4>
+                                    <p>${escHtml(entry.subtitle)}</p>
+                                    <p>${escHtml(entry.meta)}</p>
+                                </div>
+                            `;
+                            li.addEventListener('click', () => {
+                                map.setView(entry.coords, 15);
+                                entry.marker.openPopup();
+                            });
+                            listEl.appendChild(li);
+                        });
+                    }
+                }
+
+                map.invalidateSize();
+                if (bounds.length === 1) {
+                    map.setView(bounds[0], 13);
+                } else if (bounds.length > 1) {
+                    map.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
+                } else {
+                    map.setView([20.5937, 78.9629], 5);
                 }
             } catch (err) {
                 console.error('Error loading public overview:', err);
+                ensureTileLayer();
+                if (!map._loaded) map.setView([20.5937, 78.9629], 5);
             }
         }
 

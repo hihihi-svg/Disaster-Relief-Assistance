@@ -436,6 +436,7 @@ function createDisasterOperationsRouter(db, fetchImpl) {
             );
             res.json({
                 attribution: '© OpenStreetMap contributors (ODbL)',
+                tile_url: process.env.OSM_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 disclaimer: 'Academic disaster-management prototype. Coordinates reflect external OSM/imported sources or admin-entered assessments only; straight-line distances do not represent road travel distances.',
                 disasters,
                 operations,

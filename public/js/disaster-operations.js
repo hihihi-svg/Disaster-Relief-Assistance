@@ -6,7 +6,10 @@
  */
 (function () {
     let adminMap = null;
+    let adminTileLayer = null;
+    let adminTileUrl = null;
     let mapLayerGroup = null;
+    let nearbyOverlayGroup = null;
     let selectedOperationId = null;
 
     function esc(str) {
@@ -902,28 +905,68 @@
         }
     }
 
+    function setOsmStatusBanner(message, type = 'info') {
+        const banner = document.getElementById('osm-discovery-status');
+        if (!banner) return;
+        const styles = {
+            info: 'background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe;',
+            success: 'background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;',
+            warning: 'background:#fffbeb; color:#92400e; border:1px solid #fde68a;',
+            error: 'background:#fef2f2; color:#991b1b; border:1px solid #fecaca;'
+        };
+        banner.style.cssText = `display:block; padding:10px 14px; border-radius:6px; margin-bottom:12px; font-size:0.88rem; ${styles[type] || styles.info}`;
+        banner.textContent = message;
+    }
+
     async function runOsmFacilityDiscovery() {
-        const lat = document.getElementById('osm-lat')?.value;
-        const lon = document.getElementById('osm-lon')?.value;
-        const radius_km = document.getElementById('osm-radius')?.value || 5;
-        const locality = document.getElementById('osm-locality')?.value || '';
+        const latVal = document.getElementById('osm-lat')?.value;
+        const lonVal = document.getElementById('osm-lon')?.value;
+        const radius_km = Number(document.getElementById('osm-radius')?.value || 5);
+        const locality = document.getElementById('osm-locality')?.value.trim() || '';
         const btn = document.getElementById('btn-discover-osm');
-        if (!lat || !lon) return notify('Enter valid latitude and longitude', 'error');
-        if (btn) { btn.disabled = true; btn.textContent = 'Querying Overpass...'; }
+
+        const lat = Number(latVal);
+        const lon = Number(lonVal);
+        if (latVal === '' || lonVal === '' || !Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+            setOsmStatusBanner('Enter valid latitude (-90 to 90) and longitude (-180 to 180) coordinates.', 'error');
+            return notify('Enter valid latitude and longitude', 'error');
+        }
+        if (!Number.isFinite(radius_km) || radius_km <= 0 || radius_km > 25) {
+            setOsmStatusBanner('Search radius must be between 0.5 km and 25 km.', 'error');
+            return notify('Radius must be between 0.5 and 25 km', 'error');
+        }
+
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Querying Overpass...'; }
+        setOsmStatusBanner(`Querying OpenStreetMap Overpass API around (${lat}, ${lon}) within ${radius_km} km...`, 'info');
         try {
-            const res = await fetch('/dashboard/facilities/discover', {
+            const res = await apiFetch('/dashboard/facilities/discover', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ latitude: Number(lat), longitude: Number(lon), radius_km: Number(radius_km), locality })
+                body: JSON.stringify({ latitude: lat, longitude: lon, radius_km, locality })
             });
             const data = await res.json().catch(() => ({}));
             if (res.ok) {
-                notify(`OSM Discovery: ${data.records_inserted} imported, ${data.records_duplicate} duplicates (${data.attribution})`, 'success');
+                const mirrorNote = data.overpass_endpoint ? ` via ${data.overpass_endpoint}` : '';
+                const cacheNote = data.from_cache ? ' (cached)' : '';
+                if (data.records_fetched === 0) {
+                    setOsmStatusBanner(`Overpass search succeeded${mirrorNote}${cacheNote}, but no named hospitals/clinics/shelters were mapped within ${radius_km} km of (${lat}, ${lon}).`, 'warning');
+                    notify('No mapped OSM facilities found in that radius.', 'success');
+                } else {
+                    const summary = `OSM Discovery succeeded${mirrorNote}${cacheNote}: ${data.records_fetched} found, ${data.records_inserted} newly imported, ${data.records_duplicate} already staged. (${data.attribution || '© OpenStreetMap contributors'})`;
+                    setOsmStatusBanner(summary, 'success');
+                    notify(`OSM Discovery: ${data.records_inserted} imported, ${data.records_duplicate} duplicates`, 'success');
+                }
                 syncAfterMutation('facilities');
+                if (adminMap) {
+                    adminMap.setView([lat, lon], 13);
+                }
             } else {
-                notify(data.error || 'Overpass discovery failed (use Manual OSM Import as fallback)', 'error');
+                const errText = data.error || 'Overpass discovery failed (use Manual OSM Import as fallback)';
+                setOsmStatusBanner(errText, 'error');
+                notify(errText, 'error');
             }
         } catch (err) {
+            setOsmStatusBanner('Network error reaching facility discovery endpoint. Please retry or use Manual OSM Import.', 'error');
             notify('Error reaching facility discovery endpoint', 'error');
         } finally {
             if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-satellite-dish"></i> Discover via Overpass API'; }
@@ -1059,37 +1102,79 @@
     }
 
     async function runNearbySearch() {
-        const lat = document.getElementById('nearby-lat')?.value;
-        const lon = document.getElementById('nearby-lon')?.value;
-        const rad = document.getElementById('nearby-radius')?.value || 50;
+        const latVal = document.getElementById('nearby-lat')?.value;
+        const lonVal = document.getElementById('nearby-lon')?.value;
+        const radVal = document.getElementById('nearby-radius')?.value || 50;
         const box = document.getElementById('nearby-results-box');
-        if (!lat || !lon || !box) return notify('Enter latitude and longitude', 'error');
-
-        const res = await fetch(`/dashboard/facilities/nearby?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&radius_km=${encodeURIComponent(rad)}`);
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) return notify(data.error || 'Nearby search failed', 'error');
-
-        if (!data.facilities || data.facilities.length === 0) {
-            box.innerHTML = `<p style="color:var(--gray);">No verified geocoded facilities found within ${data.radius_km} km.</p>`;
-            return;
+        const btn = document.getElementById('btn-run-nearby');
+        const lat = Number(latVal), lon = Number(lonVal), rad = Number(radVal);
+        if (latVal === '' || lonVal === '' || !Number.isFinite(lat) || !Number.isFinite(lon) || !box) {
+            return notify('Enter valid latitude and longitude', 'error');
         }
-        box.innerHTML = `
-            <p style="font-size:0.8rem; color:var(--gray); margin-bottom:8px;">${esc(data.distance_note)} | ${esc(data.attribution)}</p>
-            <table class="data-table">
-                <thead><tr><th>Facility</th><th>Type</th><th>Distance (Straight-Line)</th><th>Capacity / Occupancy</th><th>Source</th></tr></thead>
-                <tbody>
-                    ${data.facilities.map(f => `
-                        <tr>
-                            <td><strong>${esc(f.name)}</strong><br><small>${esc(f.address || '')}</small></td>
-                            <td style="text-transform:capitalize;">${esc(f.facility_type)}</td>
-                            <td><strong>${f.distance_km} km</strong></td>
-                            <td>${f.capacity !== null ? `${f.current_occupancy} / ${f.capacity}` : '<em>Unverified (OSM)</em>'}</td>
-                            <td><small>${esc(f.source)}</small></td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        `;
+
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Searching...'; }
+        box.innerHTML = '<p style="font-size:0.86rem; color:var(--gray);">Calculating straight-line distances to verified facilities...</p>';
+
+        try {
+            const res = await apiFetch(`/dashboard/facilities/nearby?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&radius_km=${encodeURIComponent(rad)}`);
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                box.innerHTML = `<p style="color:var(--danger);">${esc(data.error || 'Nearby search failed')}</p>`;
+                return notify(data.error || 'Nearby search failed', 'error');
+            }
+
+            if (adminMap && nearbyOverlayGroup) {
+                nearbyOverlayGroup.clearLayers();
+                L.circle([lat, lon], {
+                    radius: Math.min(rad, 200) * 1000,
+                    color: '#2563eb',
+                    weight: 1.5,
+                    fillColor: '#3b82f6',
+                    fillOpacity: 0.06,
+                    dashArray: '5, 5'
+                }).bindPopup(`<strong>Search Origin</strong><br>${lat}, ${lon} (${rad} km straight-line radius)`).addTo(nearbyOverlayGroup);
+            }
+
+            if (!data.facilities || data.facilities.length === 0) {
+                box.innerHTML = `<p style="color:var(--gray);">No verified geocoded facilities found within ${data.radius_km} km of (${lat}, ${lon}).</p>`;
+                return;
+            }
+            box.innerHTML = `
+                <p style="font-size:0.8rem; color:var(--gray); margin-bottom:8px;">${esc(data.distance_note)} | ${esc(data.attribution)}</p>
+                <table class="data-table">
+                    <thead><tr><th>Facility</th><th>Type</th><th>Distance (Straight-Line)</th><th>Capacity / Occupancy</th><th>Source</th></tr></thead>
+                    <tbody>
+                        ${data.facilities.map(f => `
+                            <tr>
+                                <td><strong>${esc(f.name)}</strong><br><small>${esc(f.address || '')}</small></td>
+                                <td style="text-transform:capitalize;">${esc(f.facility_type)}</td>
+                                <td><strong>${f.distance_km} km</strong></td>
+                                <td>${f.capacity !== null ? `${f.current_occupancy} / ${f.capacity}` : '<em>Unverified (OSM)</em>'}</td>
+                                <td><small>${esc(f.source)}</small></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        } catch (err) {
+            box.innerHTML = '<p style="color:var(--danger);">Network error running nearby search.</p>';
+            notify('Error running nearby search', 'error');
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-search-location"></i> Find Nearby'; }
+        }
+    }
+
+    function ensureAdminTileLayer(tileUrl) {
+        if (!adminMap) return;
+        const nextUrl = tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+        if (adminTileLayer && adminTileUrl === nextUrl) return;
+        if (adminTileLayer) adminMap.removeLayer(adminTileLayer);
+        adminTileUrl = nextUrl;
+        adminTileLayer = L.tileLayer(nextUrl, {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors (ODbL)'
+        });
+        adminTileLayer.addTo(adminMap);
     }
 
     async function refreshAdminMap() {
@@ -1097,24 +1182,27 @@
         if (!mapEl || typeof L === 'undefined') return;
 
         if (!adminMap) {
-            adminMap = L.map('admin-geo-map').setView([20.5937, 78.9629], 5);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL)'
-            }).addTo(adminMap);
+            adminMap = L.map('admin-geo-map');
             mapLayerGroup = L.layerGroup().addTo(adminMap);
+            nearbyOverlayGroup = L.layerGroup().addTo(adminMap);
         }
-        setTimeout(() => adminMap.invalidateSize(), 150);
 
         try {
             const res = await apiFetch('/dashboard/geo/map-data');
-            if (!res.ok) return;
+            if (!res.ok) {
+                ensureAdminTileLayer();
+                if (!adminMap._loaded) adminMap.setView([20.5937, 78.9629], 5);
+                return;
+            }
             const data = await res.json();
+            ensureAdminTileLayer(data.tile_url);
             mapLayerGroup.clearLayers();
             const bounds = [];
 
             const addMarker = (lat, lon, color, popupHtml) => {
+                if (lat === null || lat === undefined || lat === '' || lon === null || lon === undefined || lon === '') return;
                 const la = Number(lat), lo = Number(lon);
-                if (!Number.isFinite(la) || !Number.isFinite(lo)) return;
+                if (!Number.isFinite(la) || !Number.isFinite(lo) || la < -90 || la > 90 || lo < -180 || lo > 180) return;
                 bounds.push([la, lo]);
                 L.circleMarker([la, lo], {
                     radius: 8, fillColor: color, color: '#fff', weight: 2, opacity: 1, fillOpacity: 0.9
@@ -1132,13 +1220,21 @@
             (data.relief_centers || []).forEach(c => addMarker(c.latitude, c.longitude, '#9b59b6',
                 `<strong>Relief Centre: ${esc(c.center_name)}</strong><br>${esc(c.location)}`));
             (data.external_facilities || []).forEach(e => addMarker(e.latitude, e.longitude, '#64748b',
-                `<strong>OSM Facility (${esc(e.verification_status)})</strong><br>${esc(e.facility_name)} (${esc(e.facility_type)})<br><small>Source: ${esc(e.source_name)} (ODbL)</small>`));
+                `<strong>OSM Facility (${esc(e.verification_status)})</strong><br>${esc(e.facility_name)} (${esc(e.facility_type)})<br><small>OSM ${esc(e.osm_id)} · ${esc(e.source_name)} (ODbL)</small>`));
 
-            if (bounds.length > 0) {
-                adminMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
+            adminMap.invalidateSize();
+            if (bounds.length === 1) {
+                adminMap.setView(bounds[0], 13);
+            } else if (bounds.length > 1) {
+                adminMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
+            } else {
+                adminMap.setView([20.5937, 78.9629], 5);
             }
+            setTimeout(() => adminMap && adminMap.invalidateSize(), 200);
         } catch (err) {
             console.error('Error refreshing admin map:', err);
+            ensureAdminTileLayer();
+            if (!adminMap._loaded) adminMap.setView([20.5937, 78.9629], 5);
         }
     }
 
